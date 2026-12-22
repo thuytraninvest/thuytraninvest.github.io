@@ -1,7 +1,7 @@
 // Cấu hình nhóm Sản xuất — dựng từ File Sản xuất (BCTC từng mã, tính lại theo công thức của file)
 export default {
   slug: 'san-xuat', key: 'production', label: 'Sản xuất', title: 'Doanh nghiệp sản xuất', ent: 'doanh nghiệp',
-  refLabel: '', note: 'Số liệu theo quý, đơn vị tỷ đồng; các chỉ tiêu tính theo công thức của file dữ liệu.',
+  refLabel: '', note: 'Số liệu theo quý, đơn vị tỷ đồng; ROE, ROA quy năm theo 4 quý gần nhất (LN ròng 4 quý / bình quân 4 mốc cuối quý); các chỉ tiêu khác tính theo công thức của file dữ liệu.',
   tabs: [['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']],
   xl: 'production_charts', cmpAll: true,
   def: 'HPG', cmp: ['HPG', 'FPT', 'VNM'], cmpMetric: 'Doanh thu thuần', rank: 'Doanh thu thuần',

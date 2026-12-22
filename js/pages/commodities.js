@@ -1,7 +1,7 @@
 // HÀNG HÓA: giá lấy trực tiếp từ WiChart mỗi lần mở trang; danh sách mặt hàng ở content/commodities.json
-import { el, getJSON } from '../lib/dom.js?v=202612222030';
-import { C, draw, chartCard, lineDs, xCat, legendItem, dropCharts } from '../lib/charts.js?v=202612222030';
-import { PAL } from '../lib/xlchart.js?v=202612222030';
+import { el, getJSON } from '../lib/dom.js?v=202612222047';
+import { C, draw, chartCard, lineDs, xCat, legendItem, dropCharts } from '../lib/charts.js?v=202612222047';
+import { PAL } from '../lib/xlchart.js?v=202612222047';
 
 const API = 'https://api.wichart.vn/vietnambiz/vi-mo?key=hanghoa&name=';
 const cache = {}; // giữ dữ liệu trong phiên, chuyển trang không tải lại

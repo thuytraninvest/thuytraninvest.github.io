@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612222030';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612222030';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612222030';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612222030';
-import { navigate, setUrl, link } from '../router.js?v=202612222030';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612222030';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612222030';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612222047';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612222047';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612222047';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612222047';
+import { navigate, setUrl, link } from '../router.js?v=202612222047';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612222047';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612222047';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -149,10 +149,18 @@ function ttmSec(d, x) {
   // dòng "TB ngành" (nếu còn hiện ở đâu đó) = bình quân các CTCK có số
   ['ROE (%)', 'ROA (%)'].forEach((n) => { if (S[n] && S[n].TB) S[n].TB = d.quarters.map((_, j) => { const v = x.codes.map((c) => (S[n][c] || [])[j]).filter((t) => t != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }); });
 }
+/* B176 (Khoa 22/12): Sản xuất — ROE/ROA trong file là LNST 1 quý × 4 / bình quân đầu–cuối quý; đổi sang 4 QUÝ GẦN NHẤT cho đồng bộ NH & CTCK:
+   ROE = LN ròng 4 quý / VCSH bình quân 4 mốc cuối quý; ROA = LN ròng 4 quý / tổng tài sản bình quân 4 mốc. Số năm (seriesY) giữ nguyên. */
+function ttmProd(d) {
+  if (!d || d.__ttm) return; d.__ttm = true;
+  const S = d.series, NI = S['Lợi nhuận ròng'] || {}, E = S['VCSH'] || {}, TA = S['Tổng tài sản'] || {};
+  const roll = (n, den) => n.map((_, i) => { if (i < 3) return null; let a = 0, b = 0; for (let j = i - 3; j <= i; j++) { if (n[j] == null || den[j] == null) return null; a += n[j]; b += den[j]; } return b > 0 ? a / (b / 4) : null; });
+  [['ROE', E], ['ROA', TA]].forEach(([k, den]) => { if (!S[k]) return; Object.keys(S[k]).forEach((c) => { if (NI[c] && den[c]) S[k][c] = roll(NI[c], den[c]); }); });
+}
 const ent = (code) => D.entities.find((e) => e.code === code) || { code, name: code, segment: '', focus: '' };
 const LB = () => new Set(SC.lowerBetter || []);
 const unitOf = (n) => (SC.unitOverride || {})[n] || (D.meta[n] || {}).unit || (n.includes('%') ? '%' : 'tỷ');
-const short = (n) => ((SC && SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }[n]) || RENAME[n] || n).replace(/ \(%\)$/, ''); // B173: CTCK ghi rõ 4 quý
+const short = (n) => ((SC && ((SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }) || (SC.key === 'production' && { ROE: 'ROE (4 quý)', ROA: 'ROA (4 quý)' }) || {})[n]) || RENAME[n] || n).replace(/ \(%\)$/, ''); // B173: CTCK ghi rõ 4 quý
 // Ngân hàng: "TB ngành" của các tỷ lệ = bình quân có trọng số theo quy mô (giống tab Ngành), thay cho trung bình cộng trong file
 const TBW = new Map();
 function tbW(n, yearly) {
@@ -253,6 +261,7 @@ export async function render(root, { slug, tab, query }) {
   XL = sc.xl ? await loadSector(sc.xl) : null; // biểu đồ dựng theo file Excel
   TBW.clear();
   if (sc.key === 'securities') ttmSec(D, XL); // B173: ROE/ROA quy năm theo 4 quý
+  if (sc.key === 'production') ttmProd(D); // B176: Sản xuất cũng tính ROE/ROA 4 quý
   // thêm mốc thời gian theo phút để thấy ngay thay đổi từ trang quản trị (không bị bộ nhớ đệm giữ bản cũ)
   if (!CFG) CFG = await getJSON(`config/display.json?t=${Math.floor(Date.now() / 60000)}`).catch(() => ({}));
   VIEW = CFG[sc.slug] || {};
@@ -724,7 +733,7 @@ const xlShow = (tab, key, group) => {
 // thứ tự biểu đồ theo trang quản trị (kéo-thả ở mục Ngành / Cơ cấu); biểu đồ chưa có trong cài đặt giữ thứ tự gốc, xếp sau
 const xlOrder = (tab, list) => { const ks = Object.keys(VIEW[tab] || {}); const at = (c, i) => { const j = ks.indexOf(c.key); return j < 0 ? 1e6 + i : j; };
   return list.map((c, i) => [at(c, i), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); };
-const nm = (n) => ((SC && SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }[n]) || n || '').replace(/ \(%\)/g, '').replace(/\s+/g, ' ').trim(); // B173
+const nm = (n) => ((SC && ((SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }) || (SC.key === 'production' && { ROE: 'ROE (4 quý)', ROA: 'ROA (4 quý)' }) || {})[n]) || n || '').replace(/ \(%\)/g, '').replace(/\s+/g, ' ').trim(); // B173
 // Bố cục do trang quản trị chỉnh: biểu đồ nằm ở nhóm nào, thứ tự ra sao (theo "Biểu đồ" trong config/display.json)
 function xlLayout(tab, detail) {
   const B = (VIEW[tab] || {})['Biểu đồ'] || {}, pos = {}; let i = 0;
@@ -1292,11 +1301,11 @@ function bankDetailExtras(code, yr, k) {
       { kind: 'line', series: [Lp('Chi phí tín dụng (4 quý gần nhất)', ccT, 3), Lp('Năm hóa theo quý (×4)', cc4, 2, { defHidden: true }), ...(tb ? [{ ...Lp('Toàn ngành (4 quý)', tb, 5), tb: true }] : [])] }] });
   }
   // B168 (Khoa 21/12): tỷ trọng cho vay theo ngành của từng NH (cột chồng 100%); "DV cộng đồng & cá nhân" + "Khác" gộp thành "Cá nhân & khác"
-  // vì mỗi NH xếp cho vay cá nhân một kiểu (ACB, TCB để vào "Các ngành khác"). Quý NH không công bố đủ (vd. chỉ có Khác = 100%) thì bỏ trống.
+  // vì mỗi NH xếp cho vay cá nhân một kiểu (ACB, TCB để vào "Các ngành khác"). Quý NH không công bố đủ (vd. chỉ có Khác = 100%) thì bỏ trống; NH có dưới 4 quý đủ số thì không hiện chart (B175).
   { const NG = ['Bất động sản và tư vấn', 'Xây dựng', 'Sản xuất', 'Thương mại', 'Dịch vụ cộng đồng và cá nhân', 'Ngành khác'], sv0 = NG.map((g) => dser(`Cho vay ${g} (%)`));
     const full = sv0[0].map((_, i) => sv0.every((x) => x[i] != null)), f = (a) => a.map((v, i) => (full[i] ? v : null));
     const G = [['Bất động sản và tư vấn', f(sv0[0])], ['Xây dựng', f(sv0[1])], ['Sản xuất', f(sv0[2])], ['Thương mại', f(sv0[3])], ['Cá nhân & khác', sv0[4].map((v, i) => (full[i] ? v + sv0[5][i] : null))]];
-    if (full.some(Boolean)) out.push({ group: 'Cơ cấu cho vay', key: 'Tỷ trọng cho vay theo ngành', title: 'Tỷ trọng cho vay theo ngành', sub: 'tỷ trọng dư nợ cho vay theo ngành kinh tế (thuyết minh BCTC) · "Cá nhân & khác" gồm dịch vụ cộng đồng, cá nhân, nông nghiệp và ngành khác',
+    if (full.filter(Boolean).length >= 4) out.push({ group: 'Cơ cấu cho vay', key: 'Tỷ trọng cho vay theo ngành', title: 'Tỷ trọng cho vay theo ngành', sub: 'tỷ trọng dư nợ cho vay theo ngành kinh tế (thuyết minh BCTC) · "Cá nhân & khác" gồm dịch vụ cộng đồng, cá nhân, nông nghiệp và ngành khác',
       parts: [{ kind: 'bar', grouping: 'percentStacked', series: G.map(([n, d], j) => ({ name: n, data: d, unit: '%', fix: SECC[j] })) }] }); }
   out.push({ group: 'Chất lượng tài sản', key: 'Dự phòng / Cho vay', title: 'Dự phòng / Cho vay', parts: [{ kind: 'bar', grouping: 'clustered', series: [B('Số dư dự phòng tổn thất cho vay', dser('Dự phòng tổn thất cho vay'), 0)] },
     { kind: 'line', series: [Lp('Dự phòng / Cho vay', dser('Dự phòng / Cho vay (%)'), 3), { ...Lp('TB ngành', dser('Dự phòng / Cho vay (%)', 'TB'), 5), tb: true }] }] });
