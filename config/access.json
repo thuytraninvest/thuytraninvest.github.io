@@ -1,6 +1,15 @@
 {
- "on": false,
+ "on": true,
  "trialMin": 30,
  "contact": "Liên hệ Thủy Trần Invest để nhận mã truy cập.",
- "codes": []
+ "codes": [
+  {
+   "id": "kmxyufise",
+   "h": "f39bc88df223078e7994e72f3e06be31db9f0bdd8f397ac8c1e4b2c27155b348",
+   "note": "Admin",
+   "created": "2026-12-22",
+   "exp": "2027-01-21",
+   "on": true
+  }
+ ]
 }
