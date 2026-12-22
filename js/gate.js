@@ -36,8 +36,12 @@
 #tti-gate .bk{display:block;margin:12px auto 0;background:none;border:0;color:#5b6b62;font:inherit;font-size:13px;cursor:pointer}#tti-gate .bk:hover{color:#14532D}
 #tti-gate .ct{font-size:12.5px;color:#6b7c72;text-align:center;margin-top:16px;padding-top:14px;border-top:1px solid #EEF2EF}
 #tti-gate .tm{display:flex;gap:10px;align-items:center;background:#FFF6E5;color:#7a5200;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
-#tti-bar{background:#EEF6F0;color:#14532D;border-top:1px solid #DCE9E0;font-size:13px;line-height:1.3;padding:5px 12px;display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
-#tti-bar b{font-weight:700}#tti-bar button{font:inherit;font-weight:700;border:0;background:none;color:#227C45;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}`;
+#tti-bar{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:#14532D;white-space:nowrap}
+#tti-bar span{background:#EEF6F0;border:1px solid #DCE9E0;border-radius:999px;padding:5px 11px}#tti-bar b{font-weight:700}
+#tti-bar button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:7px 14px;background:#227C45;color:#fff;cursor:pointer}#tti-bar button:hover{background:#14532D}
+#tti-bar .lb{font-style:normal}@media (max-width:1240px) and (min-width:1001px){#tti-bar .lb{display:none}#tti-bar{gap:6px}#tti-bar span{padding:5px 9px}#tti-bar button{padding:7px 11px}}
+@media (max-width:1120px) and (min-width:1001px){#tti-bar span{display:none}} /* màn ~1024px: menu chiếm gần hết, chỉ để nút Đăng nhập */
+@media (max-width:560px){#tti-bar{gap:6px;font-size:12px}#tti-bar span{padding:4px 9px}#tti-bar button{padding:6px 11px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   let CFG = null, timer = null;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -72,9 +76,9 @@
     if (!lim) { showGate('code'); return; } // admin đặt 0 phút = không cho xem thử
     if (t.ms >= lim) { showGate('trial'); return; }
     const bar = document.createElement('div'); bar.id = 'tti-bar';
-    bar.innerHTML = '<span>Bạn đang xem thử miễn phí · còn <b>--</b></span><button type="button">Đăng nhập bằng mã truy cập</button>';
+    bar.innerHTML = '<span><i class="lb">Xem thử · </i>còn <b>--</b></span><button type="button">Đăng nhập</button>';
     bar.querySelector('button').onclick = () => showGate('code');
-    const top = document.querySelector('header.top'); if (top) top.appendChild(bar); else document.body.prepend(bar); // B179: dải mảnh dưới menu, không đè lên chart
+    const top = document.querySelector('header.top .top-in') || document.querySelector('header.top'); if (top) top.appendChild(bar); else document.body.prepend(bar); // B181: gọn trên thanh menu, góc phải
     let last = Date.now(), n = 0;
     const tick = () => {
       const now = Date.now(), dt = Math.min(now - last, 5000); last = now;
