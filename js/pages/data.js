@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612192210';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612192210';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612192210';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612192210';
-import { navigate, setUrl, link } from '../router.js?v=202612192210';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612192210';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612192210';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612222030';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612222030';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612222030';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612222030';
+import { navigate, setUrl, link } from '../router.js?v=202612222030';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612222030';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612222030';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -129,10 +129,30 @@ function fixFunding(d) {
     d.seriesY[F] = ny;
   }
 }
+/* B173 (Khoa 22/12): CTCK — ROE/ROA theo quý (chưa quy năm) đổi thành 4 QUÝ GẦN NHẤT (giống khoanguyeninvest.vn):
+   ROE = LNST 4 quý / VCSH công ty mẹ bình quân 4 mốc cuối quý; ROA = LNST 4 quý / tổng tài sản bình quân 4 mốc (B174, Khoa 22/12).
+   LNST quý = Biên LNST (dòng 167) × DT hoạt động (dòng 180); tổng tài sản = (Tổng tài sản / VCSH) × VCSH.
+   Thay trong D.series nên so sánh/xếp hạng/ô chỉ số/ROE & P/B dùng chung; số năm (seriesY) giữ nguyên. */
+function ttmSec(d, x) {
+  if (!d || d.__ttm || !x || !x.rows || !x.rows['167'] || !x.rows['180']) return; d.__ttm = true;
+  const S = d.series, EQ = S['VCSH thuộc về cổ đông công ty mẹ'] || {}, LV = S['Tổng tài sản / VCSH (%)'] || {};
+  const at = (a, q) => { const j = d.quarters.indexOf(q.replace('/', ' ')); return a && j >= 0 ? a[j] : null; };
+  const calc = (c) => { const XQ = x.quarters, e = XQ.map((q) => at(EQ[c], q)), ta = XQ.map((q, i) => { const l = at(LV[c], q); return l == null || e[i] == null ? null : l * e[i]; });
+    const ni = XQ.map((_, i) => { const m = (x.rows['167'].v[c] || [])[i], r = (x.rows['180'].v[c] || [])[i]; return m == null || r == null ? null : m * r; });
+    const roll = (den) => XQ.map((_, i) => { if (i < 4) return null; const n4 = ni.slice(i - 3, i + 1), d4 = den.slice(i - 3, i + 1); // B174: 4 mốc cuối quý (khớp khoanguyeninvest)
+      if (n4.some((v) => v == null) || d4.some((v) => v == null)) return null; const dv = d4.reduce((t, v) => t + v, 0) / 4; return dv > 0 ? n4.reduce((t, v) => t + v, 0) / dv : null; });
+    return { roe: roll(e), roa: roll(ta) }; };
+  const R = {}; x.codes.forEach((c) => { R[c] = calc(c); });
+  // dòng 155/153 của XL giữ số TỪNG QUÝ: chart Chi tiết ROE/ROA (B107) tự tính 4 quý và vẽ thêm đường từng quý
+  [['ROE (%)', 'roe'], ['ROA (%)', 'roa']].forEach(([n, k]) => { if (!S[n]) return; Object.keys(S[n]).forEach((c) => { if (!R[c]) return;
+    S[n][c] = d.quarters.map((q) => { const i = x.quarters.indexOf(q.replace(' ', '/')); return i < 0 ? null : R[c][k][i]; }); }); });
+  // dòng "TB ngành" (nếu còn hiện ở đâu đó) = bình quân các CTCK có số
+  ['ROE (%)', 'ROA (%)'].forEach((n) => { if (S[n] && S[n].TB) S[n].TB = d.quarters.map((_, j) => { const v = x.codes.map((c) => (S[n][c] || [])[j]).filter((t) => t != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }); });
+}
 const ent = (code) => D.entities.find((e) => e.code === code) || { code, name: code, segment: '', focus: '' };
 const LB = () => new Set(SC.lowerBetter || []);
 const unitOf = (n) => (SC.unitOverride || {})[n] || (D.meta[n] || {}).unit || (n.includes('%') ? '%' : 'tỷ');
-const short = (n) => (RENAME[n] || n).replace(/ \(%\)$/, '');
+const short = (n) => ((SC && SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }[n]) || RENAME[n] || n).replace(/ \(%\)$/, ''); // B173: CTCK ghi rõ 4 quý
 // Ngân hàng: "TB ngành" của các tỷ lệ = bình quân có trọng số theo quy mô (giống tab Ngành), thay cho trung bình cộng trong file
 const TBW = new Map();
 function tbW(n, yearly) {
@@ -232,6 +252,7 @@ export async function render(root, { slug, tab, query }) {
   SC = sc; D = await loadSector(sc.key);
   XL = sc.xl ? await loadSector(sc.xl) : null; // biểu đồ dựng theo file Excel
   TBW.clear();
+  if (sc.key === 'securities') ttmSec(D, XL); // B173: ROE/ROA quy năm theo 4 quý
   // thêm mốc thời gian theo phút để thấy ngay thay đổi từ trang quản trị (không bị bộ nhớ đệm giữ bản cũ)
   if (!CFG) CFG = await getJSON(`config/display.json?t=${Math.floor(Date.now() / 60000)}`).catch(() => ({}));
   VIEW = CFG[sc.slug] || {};
@@ -703,7 +724,7 @@ const xlShow = (tab, key, group) => {
 // thứ tự biểu đồ theo trang quản trị (kéo-thả ở mục Ngành / Cơ cấu); biểu đồ chưa có trong cài đặt giữ thứ tự gốc, xếp sau
 const xlOrder = (tab, list) => { const ks = Object.keys(VIEW[tab] || {}); const at = (c, i) => { const j = ks.indexOf(c.key); return j < 0 ? 1e6 + i : j; };
   return list.map((c, i) => [at(c, i), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); };
-const nm = (n) => (n || '').replace(/ \(%\)/g, '').replace(/\s+/g, ' ').trim();
+const nm = (n) => ((SC && SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }[n]) || n || '').replace(/ \(%\)/g, '').replace(/\s+/g, ' ').trim(); // B173
 // Bố cục do trang quản trị chỉnh: biểu đồ nằm ở nhóm nào, thứ tự ra sao (theo "Biểu đồ" trong config/display.json)
 function xlLayout(tab, detail) {
   const B = (VIEW[tab] || {})['Biểu đồ'] || {}, pos = {}; let i = 0;
@@ -766,6 +787,16 @@ function bankTotals() {
     T.wo = Q.map((_, i) => (i && prov[i] != null && prov[i - 1] != null && T.dp[i] != null ? prov[i - 1] + T.dp[i] - prov[i] : null));
     T.woT = T.wo.map((_, i) => { if (i < 4) return null; let t = 0, l = 0; for (let k = i - 3; k <= i; k++) { if (T.wo[k] == null) return null; t += T.wo[k]; }
       for (let k = i - 4; k <= i; k++) { if (!T.L[k]) return null; l += T.L[k]; } return t / (l / 5); }); }
+  // B167 (Khoa 21/12): cơ cấu nguồn vốn toàn ngành — NPT từng NH = tiền gửi TCTD (dòng 68) / tỷ lệ "Tiền gửi của TCTD khác / Nợ phải trả";
+  // nợ khác (NHNN & CP, vốn tài trợ, phái sinh, nợ khác) = NPT − các khoản đã tách. Chỉ cộng NH có đủ số trong quý.
+  { const SR = D.series || {}, dv = (n, c, q) => { const j = D.quarters.indexOf(q.replace('/', ' ')); const a = (SR[n] || {})[c]; return j < 0 || !a ? null : a[j]; };
+    const K = ['eq', 'td', 'casa', 'gt', 'ib', 'vay', 'oth']; T.fs = {}; K.forEach((k) => { T.fs[k] = []; });
+    Q.forEach((q, i) => { const t = { eq: 0, td: 0, casa: 0, gt: 0, ib: 0, vay: 0, oth: 0 }; let n = 0;
+      C0.forEach((c) => { const r68 = val('68', c, i), rt = dv('Tiền gửi của TCTD khác / Nợ phải trả', c, q), kh = val('67', c, i), ca = val('166', c, i), gt = val('69', c, i), eq = dv('VCSH thuộc về công ty mẹ', c, q), vay = dv('Vay TCTD khác', c, q) || 0;
+        if (r68 == null || !rt || rt < 0.005 || kh == null || gt == null || eq == null) return;
+        const npt = r68 / rt, ib = r68 + vay, oth = npt - ib - kh - gt; if (oth < 0) return;
+        t.eq += eq; t.casa += ca || 0; t.td += kh - (ca || 0); t.gt += gt; t.ib += r68; t.vay += vay; t.oth += oth; n++; });
+      K.forEach((k) => T.fs[k].push(n ? t[k] : null)); }); }
   // lũy kế từ đầu năm (số phát sinh) so với cùng kỳ năm trước
   const cum = (a) => { let t = 0, y0 = null, ok = false; return a.map((v, i) => { const y = Q[i].slice(-4); if (y !== y0) { t = 0; y0 = y; ok = Q[i].startsWith('Q1'); } if (v == null) { ok = false; return null; } t += v; return ok ? t : null; }); };
   const cumYoY = (a) => { const c = cum(a); return ch(c, 4); };
@@ -773,6 +804,7 @@ function bankTotals() {
   return T;
 }
 // danh sách biểu đồ toàn ngành (xếp đầu sổ chọn chỉ số)
+const SECC = ['#14532D', '#4A79A0', '#B9C0BC', '#B8903F', '#8CC9A1']; // B168: màu 6 nhóm ngành cho vay
 function tnCharts(T, sys) {
   const bar = (name, data, ci = 0) => ({ name, data, unit: 'tỷ', ci });
   const ln = (name, data, ci, dash) => ({ name, data, unit: '%', ci, dash });
@@ -783,6 +815,14 @@ function tnCharts(T, sys) {
     { key: 'Toàn ngành · Dư nợ tín dụng và tăng trưởng', title: 'Toàn ngành · Dư nợ tín dụng, tiền gửi và tăng trưởng', sub: 'tỷ đồng (trục trái) · tỷ lệ (trục phải)',
       parts: combo([bar('Dư nợ cho vay KH', T.L, 0), bar('Tiền gửi khách hàng', T.dep, 1)], [{ ...ln('YoY tín dụng', T.ch(T.L, 4), 3), fix: '#1E88E5' }, { ...ln('YoY tiền gửi', T.ch(T.dep, 4), 3), fix: '#7A5C9E' }, { ...ln('YTD tín dụng', T.ytd(T.L), 4), fix: '#C2185B' }, { ...ln('YTD tiền gửi', T.ytd(T.dep), 4), fix: '#B8903F' },
         { ...ln('QoQ tín dụng', T.ch(T.L, 1), 2), fix: '#D9785A', toggle: true, defHidden: true }, { ...ln('QoQ tiền gửi', T.ch(T.dep, 1), 2), fix: '#4A79A0', toggle: true, defHidden: true }]) },
+    // B169 (Khoa 21/12): chênh lệch cho vay − tiền gửi KH của các NH niêm yết (khác số "toàn hệ thống" báo chí hay dẫn từ NHNN)
+    { key: 'Toàn ngành · Chênh lệch cho vay và tiền gửi KH', title: 'Toàn ngành · Chênh lệch cho vay và tiền gửi KH', sub: 'tỷ đồng (trục trái) · tỷ lệ (trục phải) · cộng các NH niêm yết, không phải toàn hệ thống',
+      parts: [{ kind: 'area', series: [{ ...bar('Chênh lệch cho vay − tiền gửi KH', T.L.map((v, i) => (v == null || T.dep[i] == null ? null : v - T.dep[i]))), fix: '#227C45' }] },
+        { kind: 'line', series: [{ ...ln('Cho vay / Tiền gửi KH', T.L.map((v, i) => (T.dep[i] ? v / T.dep[i] : null)), 3), fix: '#1E88E5' }] }] },
+    // B167 (Khoa 21/12): cơ cấu nguồn vốn toàn ngành (cột chồng 100%)
+    ...(T.fs.eq.some((v) => v != null) ? [{ key: 'Toàn ngành · Cơ cấu nguồn vốn', title: 'Toàn ngành · Cơ cấu nguồn vốn', sub: 'tỷ trọng trong tổng nguồn vốn (nợ phải trả + vốn chủ sở hữu)',
+      parts: [{ kind: 'bar', grouping: 'percentStacked', series: [{ ...bar('Vốn chủ sở hữu', T.fs.eq), fix: '#14532D' }, { ...bar('Tiền gửi KH có kỳ hạn', T.fs.td), fix: '#227C45' }, { ...bar('Tiền gửi KH không kỳ hạn (CASA)', T.fs.casa), fix: '#8CC9A1' },
+        { ...bar('Giấy tờ có giá', T.fs.gt), fix: '#B8903F' }, { ...bar('Tiền gửi của TCTD khác', T.fs.ib), fix: '#D9785A' }, { ...bar('Vay liên ngân hàng (vay TCTD khác)', T.fs.vay), fix: '#7A5C9E' }, { ...bar('NHNN, phái sinh & nợ khác', T.fs.oth), fix: '#B9C0BC' }] }] }] : []),
   ];
   const S = T.q.map((q) => (sys[q] == null ? null : sys[q]));
   if (S.some((v) => v != null)) {
@@ -972,7 +1012,7 @@ function renderXepHang() {
     if (pbOn) (async () => {
       const lastV = (a) => { if (!a) return null; for (let j = a.length - 1; j >= 0; j--) if (a[j] != null) return a[j]; return null; };
       const bv = (k) => (SC.key === 'bank' ? ((v, n) => (v != null && n > 0 ? v * 1e9 / n : null))(lastV((D.series['VCSH thuộc về công ty mẹ'] || {})[k]), lastV((D.series['Số lượng cổ phiếu lưu hành'] || {})[k])) : lastV((D.series.BVPS || {})[k]));
-      const px = await Promise.all(cats.map(async (k) => { if (PRICE_NOW[k] === undefined) { try { const t = Math.floor(Date.now() / 1000); const j = await getJSON(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=D&symbol=${k}&from=${t - 86400 * 10}&to=${t}`); PRICE_NOW[k] = j.c && j.c.length ? Math.round(j.c[j.c.length - 1] * 1000) : null; } catch (e) { PRICE_NOW[k] = null; } } return PRICE_NOW[k]; }));
+      const px = await Promise.all(cats.map(async (k) => { return closePx(k); }));
       const pb = cats.map((k, j) => { const b = bv(k); return px[j] && b > 0 ? px[j] / b : null; });
       if (!pb.some((x) => x != null)) return;
       const cv = document.getElementById('rk-' + i), card = cv && cv.closest('.card'); if (!card) return;
@@ -1251,6 +1291,13 @@ function bankDetailExtras(code, yr, k) {
     out.push({ group: 'Chất lượng tài sản', key: 'Chi phí tín dụng', title: 'Chi phí tín dụng (4 quý gần nhất)', parts: [{ kind: 'bar', grouping: 'clustered', series: [B('Trích lập 4 quý gần nhất', s4, 0)] },
       { kind: 'line', series: [Lp('Chi phí tín dụng (4 quý gần nhất)', ccT, 3), Lp('Năm hóa theo quý (×4)', cc4, 2, { defHidden: true }), ...(tb ? [{ ...Lp('Toàn ngành (4 quý)', tb, 5), tb: true }] : [])] }] });
   }
+  // B168 (Khoa 21/12): tỷ trọng cho vay theo ngành của từng NH (cột chồng 100%); "DV cộng đồng & cá nhân" + "Khác" gộp thành "Cá nhân & khác"
+  // vì mỗi NH xếp cho vay cá nhân một kiểu (ACB, TCB để vào "Các ngành khác"). Quý NH không công bố đủ (vd. chỉ có Khác = 100%) thì bỏ trống.
+  { const NG = ['Bất động sản và tư vấn', 'Xây dựng', 'Sản xuất', 'Thương mại', 'Dịch vụ cộng đồng và cá nhân', 'Ngành khác'], sv0 = NG.map((g) => dser(`Cho vay ${g} (%)`));
+    const full = sv0[0].map((_, i) => sv0.every((x) => x[i] != null)), f = (a) => a.map((v, i) => (full[i] ? v : null));
+    const G = [['Bất động sản và tư vấn', f(sv0[0])], ['Xây dựng', f(sv0[1])], ['Sản xuất', f(sv0[2])], ['Thương mại', f(sv0[3])], ['Cá nhân & khác', sv0[4].map((v, i) => (full[i] ? v + sv0[5][i] : null))]];
+    if (full.some(Boolean)) out.push({ group: 'Cơ cấu cho vay', key: 'Tỷ trọng cho vay theo ngành', title: 'Tỷ trọng cho vay theo ngành', sub: 'tỷ trọng dư nợ cho vay theo ngành kinh tế (thuyết minh BCTC) · "Cá nhân & khác" gồm dịch vụ cộng đồng, cá nhân, nông nghiệp và ngành khác',
+      parts: [{ kind: 'bar', grouping: 'percentStacked', series: G.map(([n, d], j) => ({ name: n, data: d, unit: '%', fix: SECC[j] })) }] }); }
   out.push({ group: 'Chất lượng tài sản', key: 'Dự phòng / Cho vay', title: 'Dự phòng / Cho vay', parts: [{ kind: 'bar', grouping: 'clustered', series: [B('Số dư dự phòng tổn thất cho vay', dser('Dự phòng tổn thất cho vay'), 0)] },
     { kind: 'line', series: [Lp('Dự phòng / Cho vay', dser('Dự phòng / Cho vay (%)'), 3), { ...Lp('TB ngành', dser('Dự phòng / Cho vay (%)', 'TB'), 5), tb: true }] }] });
   // An toàn vốn: vốn liên ngân hàng (thay chart cũ "Tiền gửi của TCTD khác / Nợ phải trả") và SMLR
@@ -1269,6 +1316,19 @@ function bankDetailExtras(code, yr, k) {
 }
 // B123 (Khoa 19/12): Danh mục cổ phiếu tự doanh — số liệu nhập tay từ thuyết minh BCTC (data/sectors/securities_portfolio.json)
 let PORT = null; const PRICE_NOW = {};
+// B170 (Khoa 21/12): chỉ dùng giá ĐÓNG CỬA phiên đã kết thúc (trước 15h giờ VN bỏ nến đang chạy của hôm nay);
+// lưu trong trình duyệt tới mốc 15h kế tiếp → mở lại trang không phải tải giá lần nữa
+async function closePx(k) {
+  if (PRICE_NOW[k] !== undefined) return PRICE_NOW[k];
+  const vn = new Date(Date.now() + 7 * 3600e3), today = vn.toISOString().slice(0, 10), h = vn.getUTCHours();
+  const cut = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate(), 15 - 7) + (h >= 15 ? 86400e3 : 0), key = 'tti-px:' + k;
+  try { const o = JSON.parse(localStorage.getItem(key) || 'null'); if (o && o.until > Date.now()) return (PRICE_NOW[k] = o.v); } catch (e) { /* không có bộ nhớ trình duyệt */ }
+  try { const t = Math.floor(Date.now() / 1000); const j = await getJSON(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=D&symbol=${k}&from=${t - 86400 * 10}&to=${t}`);
+    let n = (j.c || []).length - 1; if (n >= 0 && h < 15 && new Date((j.t[n] + 7 * 3600) * 1000).toISOString().slice(0, 10) === today) n--;
+    PRICE_NOW[k] = n >= 0 ? Math.round(j.c[n] * 1000) : null;
+    try { if (PRICE_NOW[k] != null) localStorage.setItem(key, JSON.stringify({ v: PRICE_NOW[k], until: cut })); } catch (e) { /* bỏ qua */ } } catch (e) { PRICE_NOW[k] = null; }
+  return PRICE_NOW[k];
+}
 async function drawPortfolio(grid, code) {
   try { PORT = PORT || await getJSON('data/sectors/securities_portfolio.json'); } catch (e) { return; }
   const P = PORT[code]; if (!P) return;
@@ -1281,7 +1341,7 @@ async function drawPortfolio(grid, code) {
   const render = async () => {
     const R = P[q], K = R[kind] || { ma: [] }, ma = K.ma || [], kh = K.khac;
     const latest = q === qs[0]; // giá hiện tại chỉ áp cho quý mới nhất (quý cũ: số lượng đã thay đổi vì thưởng/mua bán)
-    const now = !latest ? ma.map(() => null) : await Promise.all(ma.map(async (r) => { if (PRICE_NOW[r.ma] === undefined) { try { const t = Math.floor(Date.now() / 1000); const j = await getJSON(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=D&symbol=${r.ma}&from=${t - 86400 * 10}&to=${t}`); PRICE_NOW[r.ma] = j.c && j.c.length ? Math.round(j.c[j.c.length - 1] * 1000) : null; } catch (e) { PRICE_NOW[r.ma] = null; } } return PRICE_NOW[r.ma]; }));
+    const now = !latest ? ma.map(() => null) : await Promise.all(ma.map(async (r) => { return closePx(r.ma); }));
     const tot = ma.reduce((t, r) => t + r.gthl, 0) + (kh ? kh.gthl : 0), totC = ma.reduce((t, r) => t + r.gia_goc, 0) + (kh ? kh.gia_goc : 0), mx = Math.max(1, ...ma.map((r) => r.gthl), kh ? kh.gthl : 0);
     const bar = (v, c = '#227C45') => `<div style="display:flex;align-items:center;gap:6px"><div style="flex:1;background:#EEF4EF;border-radius:3px;height:8px;min-width:36px;overflow:hidden"><div style="width:${v / mx * 100}%;background:${c};height:8px;border-radius:3px"></div></div><span style="width:44px;text-align:right">${nf(v / tot * 100, 1)}%</span></div>`;
     const hasPrev = ma.some((r) => r.kl_truoc != null);
@@ -1290,7 +1350,7 @@ async function drawPortfolio(grid, code) {
     const sold = ''; // B128: bỏ dòng 'bán hết' — xem từng quý qua ô chọn quý
     const dash = '<td>—</td>', khac = kh ? `<tr><td class="l">${ma.length ? 'Cổ phiếu khác' : 'Cổ phiếu niêm yết'}</td>${dash}${hasPrev ? dash : ''}${dash}${dash}${dash}<td>${nf(kh.gthl / 1e9, 1)}</td>${ll((kh.gthl - kh.gia_goc) / 1e9, (kh.gthl / kh.gia_goc - 1) * 100)}${dash}<td>${bar(kh.gthl, '#9FC9A9')}</td></tr>` : '';
     const btn = (k) => `<button data-k="${k}" class="chip" aria-pressed="${k === kind}">${k}</button>`;
-    card.innerHTML = `<div class="card-h"><div><h3>Danh mục cổ phiếu tự doanh</h3><div class="sub">Cổ phiếu niêm yết ${kind} · ${R.ngay}${ma.length ? ' · giá hiện tại: phiên gần nhất' : ''}</div></div><div style="display:flex;gap:6px;align-items:center">${['FVTPL', 'AFS'].filter((k) => R[k]).map(btn).join('')}<select class="pf-q" style="padding:4px 8px;border-radius:8px;border:1px solid #cfd8d2">${qs.map((x) => `<option ${x === q ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
+    card.innerHTML = `<div class="card-h"><div><h3>Danh mục cổ phiếu tự doanh</h3><div class="sub">Cổ phiếu niêm yết ${kind} · ${R.ngay}${ma.length ? ' · giá hiện tại: đóng cửa phiên gần nhất' : ''}</div></div><div style="display:flex;gap:6px;align-items:center">${['FVTPL', 'AFS'].filter((k) => R[k]).map(btn).join('')}<select class="pf-q" style="padding:4px 8px;border-radius:8px;border:1px solid #cfd8d2">${qs.map((x) => `<option ${x === q ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
       <div class="data-table" style="margin-top:10px;overflow-x:auto"><table style="width:100%;font-size:.92em"><thead><tr><th class="l">Mã</th><th>Số lượng (cp)</th>${hasPrev ? `<th>+/− SL so với ${R.ky_truoc ? R.ky_truoc.slice(0, 5) + '/' + R.ky_truoc.slice(8) : 'quý trước'}</th>` : ''}<th>Giá vốn (đ)</th><th>Giá ${R.ngay.slice(0, 5)} (đ)</th><th>Giá hiện tại (đ)</th><th>Giá trị ${R.ngay.slice(0, 5)} (tỷ)</th><th>Lãi/lỗ tạm tính ${R.ngay.slice(0, 5)} (tỷ)</th><th>Lãi/lỗ theo giá hiện tại (tỷ)</th><th style="width:130px">Tỷ trọng</th></tr></thead>
       <tbody>${rows}${sold}${khac}<tr style="border-top:2px solid #cfd8d2"><td class="l"><b>Tổng</b></td>${dash}${hasPrev ? dash : ''}${dash}${dash}${dash}<td><b>${nf(tot / 1e9, 1)}</b></td>${ll((tot - totC) / 1e9, (tot / totC - 1) * 100)}${dash}<td></td></tr></tbody></table></div>`;
     card.querySelectorAll('button[data-k]').forEach((b) => { b.onclick = () => { kind = b.dataset.k; render(); }; });
@@ -1500,7 +1560,7 @@ function renderDetailXL(code) {
       if (c.key === 'ROA') { const src = ((D.series['Tổng tài sản / VCSH (%)'] || {})[code]) || [], lab = D.quarters.map((x) => String(x).replace(' ', '/'));
         den = QQ.map((x, i) => { const j = lab.indexOf(String(x).replace(' ', '/')); return j < 0 || src[j] == null || E[i] == null ? null : src[j] * E[i]; }); }
       const ln = q.map((v, i) => (v == null || den[i] == null || den[i - 1] == null ? null : v * (den[i] + den[i - 1]) / 2));
-      const ttm = ln.map((_, t) => { if (t < 4) return null; let s = 0, e = 0; for (let j = t - 4; j <= t; j++) { if (den[j] == null) return null; e += den[j]; if (j > t - 4) { if (ln[j] == null) return null; s += ln[j]; } } return e > 0 ? s / (e / 5) : null; }).slice(-k);
+      const ttm = ln.map((_, t) => { if (t < 4) return null; let s = 0, e = 0; for (let j = t - 3; j <= t; j++) { if (den[j] == null || ln[j] == null) return null; e += den[j]; s += ln[j]; } return e > 0 ? s / (e / 4) : null; }) /* B174: bình quân 4 mốc cuối quý */.slice(-k);
       const lp = parts.find((p) => p.kind === 'line'), qi = lp ? lp.series.findIndex((x) => !x.tb) : -1;
       if (qi >= 0) { const x = lp.series[qi]; lp.series.splice(qi, 1, { ...x, name: c.key + ' 4 quý gần nhất', data: ttm }, { ...x, name: c.key + ' từng quý', faint: true, toggle: true }); }
     }

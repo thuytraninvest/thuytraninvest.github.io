@@ -97,6 +97,14 @@
           ]
         },
         {
+          "code": "tdgdp",
+          "name": "Tín dụng / GDP",
+          "derive": true,
+          "unit": "%",
+          "main": 2,
+          "note": "Tín dụng / GDP = dư nợ cuối kỳ / GDP danh nghĩa 4 quý gần nhất; các nguồn khác có thể dùng GDP ước tính nên ra quanh 150%"
+        },
+        {
           "code": "nvttm",
           "name": "OMO",
           "main": 2,

@@ -1,13 +1,13 @@
 // Cấu hình ngành Chứng khoán
-import { el, tableCard } from '../lib/dom.js?v=202612192210';
-import { fmt, nf0, nf2, qLabel } from '../lib/format.js?v=202612192210';
-import { C, draw, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612192210';
+import { el, tableCard } from '../lib/dom.js?v=202612222030';
+import { fmt, nf0, nf2, qLabel } from '../lib/format.js?v=202612222030';
+import { C, draw, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612222030';
 
 export default {
   slug: 'chung-khoan', key: 'securities', label: 'Chứng khoán', title: 'Toàn cảnh ngành Chứng khoán', ent: 'công ty chứng khoán',
   refLabel: 'TB ngành', excelTB: false, noTB: true, // bỏ trung bình ngành (danh sách CTCK không đại diện toàn ngành)
   tabs: [['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']], // bỏ tab Ngành (16/12 Khoa: 18 CTCK không đại diện ngành, không cộng gộp)
-  cmpAll: true, xl: 'securities_charts', note: 'ROE, ROA, biên lợi nhuận tính theo từng quý (chưa quy năm).',
+  cmpAll: true, xl: 'securities_charts', note: 'ROE, ROA quy năm theo 4 quý gần nhất (LNST 4 quý / bình quân 4 mốc cuối quý); biên lợi nhuận tính theo từng quý.',
   def: 'SSI', cmp: ['SSI', 'VCK', 'KAI'], cmpMetric: 'Margin spread (%)', rank: 'ROE (%)', lowerBetter: ['Funding cost (%)'],
   combos: [{ bar: 'Dư nợ margin', line: 'Tỷ lệ margin ĐANG CHO VAY (%)', title: 'Dư nợ margin', lineLabel: 'Tăng trưởng YoY', yoy: true }], // B108 (Khoa 18/12): đường = tăng trưởng dư nợ margin YoY (tỷ lệ margin đang cho vay đã có chart riêng)
   ovKpis: [], // bỏ ô số liệu toàn ngành (dữ liệu không đủ toàn ngành)
@@ -21,15 +21,15 @@ export default {
     { k: 'TTS', h: 'Tổng TS (tỷ)', snap: 'TTS', u: 'tỷ' }, { k: 'VCSH', h: 'VCSH (tỷ)', snap: 'VCSH', u: 'tỷ' },
     { k: 'MARGIN', h: 'Dư nợ margin (tỷ)', snap: 'MARGIN', u: 'tỷ' }, { k: 'MARGIN_VCSH', h: 'Margin/VCSH', snap: 'MARGIN_VCSH', u: '%' },
     { k: 'DT', h: 'DT hoạt động quý', snap: 'DT', u: 'tỷ' }, { k: 'PBT', h: 'LNTT quý (tỷ)', snap: 'PBT', u: 'tỷ' },
-    { k: 'PBT_YoY', h: 'LNTT YoY', snap: 'PBT_YoY', u: 'chg' }, { k: 'ROE (%)', h: 'ROE quý' },
+    { k: 'PBT_YoY', h: 'LNTT YoY', snap: 'PBT_YoY', u: 'chg' }, { k: 'ROE (%)', h: 'ROE (4 quý)' },
     { k: 'Margin spread (%)', h: 'Margin spread' }, { k: 'Take rate cổ phiếu (%)', h: 'Take rate CP' }],
   sortKey: 'MARGIN',
   kpis: ['ROE (%)', 'Biên LNTT (%)', 'Dư nợ margin', 'Margin spread (%)', 'Tỷ trọng DT môi giới (%)', 'Tự doanh / VCSH'],
   cmpKeys: ['ROE (%)', 'ROA (%)', 'Biên LNTT (%)', 'Dư nợ margin', 'Margin rate (%)', 'Funding cost (%)', 'Margin spread (%)',
     'Tỷ trọng DT môi giới (%)', 'Take rate cổ phiếu (%)', 'Take rate môi giới (%)', 'Tài sản tự doanh', 'Tự doanh / VCSH', 'Tổng tài sản / VCSH (%)'],
   yAgg: {
-    sum: ['ROE (%)', 'ROA (%)', 'LN cho vay', 'CP mảng cho vay', 'LN môi giới', 'DT tự doanh', 'LN tự doanh', 'EPS cơ bản'],
-    last: ['Tổng tài sản / VCSH (%)', 'Nợ phải trả / VCSH (%)', 'Tự doanh / Tổng tài sản', 'Tự doanh / VCSH', 'Tỷ lệ margin ĐANG CHO VAY (%)',
+    sum: ['LN cho vay', 'CP mảng cho vay', 'LN môi giới', 'DT tự doanh', 'LN tự doanh', 'EPS cơ bản'],
+    last: ['ROE (%)', 'ROA (%)', 'Tổng tài sản / VCSH (%)', 'Nợ phải trả / VCSH (%)', 'Tự doanh / Tổng tài sản', 'Tự doanh / VCSH', 'Tỷ lệ margin ĐANG CHO VAY (%)',
       'Dư nợ margin', 'Tài sản tự doanh', 'FVTPL', 'HTM', 'AFS', 'VCSH thuộc về cổ đông công ty mẹ', 'BVPS'],
   },
   aggDefault: (unit) => (unit === '%' ? 'avg' : 'sum'),
