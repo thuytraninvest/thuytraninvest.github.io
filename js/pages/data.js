@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612222102';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612222102';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612222102';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612222102';
-import { navigate, setUrl, link } from '../router.js?v=202612222102';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612222102';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612222102';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612222114';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612222114';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612222114';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612222114';
+import { navigate, setUrl, link } from '../router.js?v=202612222114';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612222114';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612222114';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -149,6 +149,14 @@ function ttmSec(d, x) {
   // dòng "TB ngành" (nếu còn hiện ở đâu đó) = bình quân các CTCK có số
   ['ROE (%)', 'ROA (%)'].forEach((n) => { if (S[n] && S[n].TB) S[n].TB = d.quarters.map((_, j) => { const v = x.codes.map((c) => (S[n][c] || [])[j]).filter((t) => t != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }); });
 }
+/* B178 (Khoa 22/12): SX & BĐS — chart Chi tiết "Hiệu quả sử dụng vốn" đọc dòng 10 (ROA) / 11 (ROE) của file Excel = LNST 1 quý × 4.
+   Đổi số theo quý sang 4 QUÝ GẦN NHẤT: LN ròng (dòng 7) 4 quý / bình quân 4 mốc VCSH (dòng 30) hoặc tổng tài sản (dòng 75). Số năm (.y) giữ nguyên. */
+function ttmXL(x) {
+  if (!x || x.__ttm || !x.rows || !x.rows['7'] || !x.rows['30'] || !x.rows['75']) return; x.__ttm = true;
+  const R = x.rows, roll = (n, den) => n.map((_, i) => { if (i < 3) return null; let a = 0, b = 0; for (let j = i - 3; j <= i; j++) { if (n[j] == null || den[j] == null) return null; a += n[j]; b += den[j]; } return b > 0 ? a / (b / 4) : null; });
+  [['10', '75'], ['11', '30']].forEach(([r, d]) => { if (!R[r]) return; Object.keys(R[r].v).forEach((c) => { const n = R['7'].v[c], den = R[d].v[c]; if (n && den) R[r].v[c] = roll(n, den); }); });
+  (x.detail || []).forEach((c) => c.parts.forEach((p) => p.series.forEach((sr) => { if (String(sr.row) === '10' && sr.name === 'ROA') sr.name = 'ROA (4 quý)'; if (String(sr.row) === '11' && sr.name === 'ROE') sr.name = 'ROE (4 quý)'; })));
+}
 /* B176 (Khoa 22/12): Sản xuất — ROE/ROA trong file là LNST 1 quý × 4 / bình quân đầu–cuối quý; đổi sang 4 QUÝ GẦN NHẤT cho đồng bộ NH & CTCK:
    ROE = LN ròng 4 quý / VCSH bình quân 4 mốc cuối quý; ROA = LN ròng 4 quý / tổng tài sản bình quân 4 mốc. Số năm (seriesY) giữ nguyên. */
 function ttmProd(d) {
@@ -262,6 +270,7 @@ export async function render(root, { slug, tab, query }) {
   TBW.clear();
   if (sc.key === 'securities') ttmSec(D, XL); // B173: ROE/ROA quy năm theo 4 quý
   if (sc.key === 'production') ttmProd(D); // B176: Sản xuất cũng tính ROE/ROA 4 quý
+  if (sc.key === 'production') ttmXL(XL); // B178: chart Chi tiết "Hiệu quả sử dụng vốn" cũng 4 quý
   // thêm mốc thời gian theo phút để thấy ngay thay đổi từ trang quản trị (không bị bộ nhớ đệm giữ bản cũ)
   if (!CFG) CFG = await getJSON(`config/display.json?t=${Math.floor(Date.now() / 60000)}`).catch(() => ({}));
   VIEW = CFG[sc.slug] || {};
@@ -1647,6 +1656,7 @@ const RE_EXTRA = [
 ];
 async function renderBCTC() {
   if (!BC2) BC2 = await loadSector(SC.bctc);
+  ttmXL(BC2); // B178: BĐS — ROE/ROA 4 quý
   const X = BC2, codes = X.codes, asDet = !!SC.bctcAsDetail;
   if (asDet && codes.includes(st.ent)) st.bc2 = st.ent;
   if (!codes.includes(st.bc2)) st.bc2 = codes.includes(st.ent) ? st.ent : codes[0];
