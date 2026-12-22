@@ -7,7 +7,7 @@
 <title>Quản trị — Thủy Trần Invest</title>
 <link rel="icon" href="assets/img/favicon-64.png" type="image/png">
 <link rel="stylesheet" href="assets/css/style.css">
-<link rel="stylesheet" href="assets/css/admin.css?v=202612222114">
+<link rel="stylesheet" href="assets/css/admin.css?v=202612222205">
 </head>
 <body>
 <header class="top">
@@ -43,6 +43,7 @@
     <button type="button" data-pane="bai-viet" aria-pressed="false">Bài viết</button>
     <button type="button" data-pane="dau-tu" aria-pressed="false">Đầu tư</button>
     <button type="button" data-pane="kafi" aria-pressed="false">KAFI</button>
+    <button type="button" data-pane="access" aria-pressed="false">Mã truy cập</button>
     <button type="button" data-pane="note" aria-pressed="false">Ghi nhớ</button>
   </nav>
 
@@ -91,6 +92,12 @@
       <input id="fx-q" type="search" placeholder="Tìm chỉ tiêu, ví dụ: ROE, tồn kho…" style="min-width:280px"></div>
     <p class="note" id="fx-note"></p>
     <div class="card" id="fx-list"></div>
+  </section>
+
+  <!-- B179 (Khoa 22/12): mã truy cập web + xem thử mỗi ngày -->
+  <section id="pane-access" class="hidden">
+    <div class="page-h"><div><h1>Mã truy cập</h1><p>Bật cổng nhập mã cho cả web, cho xem thử miễn phí mỗi ngày, tạo mã riêng cho từng khách (có hạn dùng, khoá được). Đây là cổng chặn người xem bình thường — người rành kỹ thuật vẫn có thể lách.</p></div></div>
+    <div id="ac-box"></div>
   </section>
 
   <!-- B81 (Khoa 18/12): ghi nhớ việc tự làm tay & việc cần nhắn Claude -->
@@ -192,6 +199,6 @@
 
 <script src="vendor/marked.umd.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>
-<script type="module" src="js/admin.js?v=202612222114"></script>
+<script type="module" src="js/admin.js?v=202612222205"></script>
 </body>
 </html>
