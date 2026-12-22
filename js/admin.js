@@ -1,13 +1,13 @@
 // Trang quản trị TFin (bản GitHub Pages): bật/tắt biểu đồ, lưu thẳng config/display.json vào kho GitHub
-import { $, el } from './lib/dom.js?v=202612222205';
-import { withAbbr } from './lib/abbr.js?v=202612222205';
-import { initPosts, showList, isDirty } from './admin-posts.js?v=202612222205';
-import { initFormulas } from './admin-formulas.js?v=202612222205';
-import { initBctc, renderSaved } from './admin-bctc.js?v=202612222205';
-import { initMacro, renderMacro } from './admin-macro.js?v=202612222205';
-import { initProjects, renderProjects } from './admin-projects.js?v=202612222205'; // B177: dữ liệu dự án BĐS/KCN
-import { initAccess, renderAccess, accessDirty } from './admin-access.js?v=202612222205'; // B179: mã truy cập
-import { initKafi, loadKafi, kafiDirty } from './admin-kafi.js?v=202612222205';
+import { $, el } from './lib/dom.js?v=202612222214';
+import { withAbbr } from './lib/abbr.js?v=202612222214';
+import { initPosts, showList, isDirty } from './admin-posts.js?v=202612222214';
+import { initFormulas } from './admin-formulas.js?v=202612222214';
+import { initBctc, renderSaved } from './admin-bctc.js?v=202612222214';
+import { initMacro, renderMacro } from './admin-macro.js?v=202612222214';
+import { initProjects, renderProjects } from './admin-projects.js?v=202612222214'; // B177: dữ liệu dự án BĐS/KCN
+import { initAccess, renderAccess, accessDirty } from './admin-access.js?v=202612222214'; // B179: mã truy cập
+import { initKafi, loadKafi, kafiDirty } from './admin-kafi.js?v=202612222214';
 
 const SECTOR_LABEL = { 'ngan-hang': 'Ngân hàng', 'chung-khoan': 'Chứng khoán', 'bat-dong-san': 'Bất động sản', 'san-xuat': 'Sản xuất' };
 const FILE = 'config/display.json';

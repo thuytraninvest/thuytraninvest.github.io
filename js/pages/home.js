@@ -1,9 +1,10 @@
 // TRANG CHỦ: tổng hợp nhanh các ngành + lối vào Bài viết (Đầu tư là tab riêng trên menu)
-import { el } from '../lib/dom.js?v=202612222205';
-import { fmt, withUnit, qLabel, pctChg, chgHtml, fmtDate } from '../lib/format.js?v=202612222205';
-import { SECTORS } from '../sectors/index.js?v=202612222205';
-import { loadSector, sumEnt } from './data.js?v=202612222205';
-import { loadIndex, SECTIONS } from './content.js?v=202612222205';
+import { el } from '../lib/dom.js?v=202612222214';
+import { fmt, withUnit, qLabel, pctChg, chgHtml, fmtDate } from '../lib/format.js?v=202612222214';
+import { SECTORS } from '../sectors/index.js?v=202612222214';
+import { loadSector, sumEnt } from './data.js?v=202612222214';
+import { loadIndex, SECTIONS } from './content.js?v=202612222214';
+import { getJSON } from '../lib/dom.js?v=202612222214';
 
 // Mỗi ngành một "biến số sống còn" — chỉnh nội dung tại đây
 const FOCUS = [
@@ -60,6 +61,7 @@ export async function render(root) {
         </details>
       </div>
     </section>
+    <section id="home-contact" style="margin-top:28px"></section>
   </main>`;
 
   const fb = root.querySelector('#home-focus');
@@ -78,6 +80,18 @@ export async function render(root) {
   const pb = root.querySelector('#home-posts');
   if (!posts.length) pb.appendChild(el('div', { class: 'card empty-sm' }, 'Chưa có bài viết.'));
   posts.slice(0, 3).forEach((p) => pb.appendChild(postTitle(p, '#/bai-viet/')));
+
+  // B180 (Khoa 22/12): khung liên hệ giống cuối trang KAFI — dùng chung thông tin ở content/kafi.json (sửa ở Admin → KAFI là đổi cả 2 nơi)
+  try {
+    const c = (await getJSON(`content/kafi.json?t=${Math.floor(Date.now() / 60000)}`)).contact;
+    if (c && c.name) {
+      const info = el('div', { class: 'kc-info' }), tel = el('a', { class: 'kc-phone', href: `tel:${c.phone}` }, c.phoneText || c.phone);
+      info.append(el('b', { class: 'kc-name' }, c.name), el('span', { class: 'kc-sep' }), tel, el('span', { class: 'kc-sep' }), el('span', { class: 'kc-title' }, c.title || ''));
+      const box = el('div', { class: 'kafi-contact' }); box.append(info);
+      if (c.zalo) box.append(el('a', { class: 'kc-btn', href: c.zalo, target: '_blank', rel: 'noopener' }, c.button || 'Tư vấn qua Zalo →'));
+      root.querySelector('#home-contact').append(box);
+    }
+  } catch (e) { /* không tải được thì bỏ qua khung liên hệ */ }
 
 }
 
