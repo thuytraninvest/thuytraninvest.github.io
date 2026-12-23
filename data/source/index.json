@@ -9,6 +9,14 @@
    "asOf": "Q3/2026"
   },
   {
+   "code": "FPT",
+   "kind": "KPI riêng",
+   "path": "data/source/kpi/FPT.xlsx",
+   "name": "FPT.xlsx",
+   "updated": "2026-12-23",
+   "asOf": "Q3/2026"
+  },
+  {
    "code": "HPG",
    "kind": "KPI riêng",
    "path": "data/source/kpi/HPG.xlsx",
