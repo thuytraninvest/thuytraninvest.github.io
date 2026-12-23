@@ -1,5 +1,5 @@
 // KAFI: bảng so sánh các gói ở trên, bấm vào từng gói để xem chi tiết — nội dung ở content/kafi.json
-import { el, getJSON } from '../lib/dom.js?v=202612232048';
+import { el, getJSON } from '../lib/dom.js?v=202612232105';
 
 // tạo phần tử có con (chuỗi hoặc phần tử)
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => e.append(k)); return e; };

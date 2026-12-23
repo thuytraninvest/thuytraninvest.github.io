@@ -158,6 +158,17 @@ textarea { resize: vertical; }
 .ke-grid input { width: 100%; box-sizing: border-box; border: 0; padding: 0 6px; height: 24px; font: inherit; text-align: right; background: #fff; }
 .ke-grid input:focus { outline: 2px solid var(--accent, #227C45); }
 .ke-grid input.ch { background: #fff7e6; }
+/* B187: Sửa số dự án BĐS/KCN */
+.pe-grid td.txt { text-align: left; }
+.pe-grid input.l { text-align: left; min-width: 120px; }
+.pe-grid td:nth-child(2) input { min-width: 220px; }
+.pe-grid select { border: 0; height: 24px; padding: 0 4px; line-height: 22px; font: inherit; font-size: 12px; background: #fff; min-width: 230px; border-radius: 0; }
+.pe-grid th { text-align: left; }
+.pe-grid select.ch { background: #fff7e6; }
+.pe-grid td.f { text-align: center; padding: 0 6px; }
+.pe-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.pe-ta { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--border, #d6dde3); border-radius: 8px; resize: vertical; }
+.pe-line { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--border, #d6dde3); border-radius: 8px; }
 .ke-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .ke-foot #ke-msg { margin-right: auto; }
 /* B81: tab Ghi nhớ */

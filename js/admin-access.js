@@ -1,7 +1,7 @@
 // B179 (Khoa 22/12): Admin → "Mã truy cập": tạo mã riêng cho từng khách, hạn dùng, khoá/mở, gia hạn, xoá; bật/tắt cổng; phút xem thử mỗi ngày.
 // Lưu ở config/access.json. Chỉ lưu mã đã băm (SHA-256) — mã gốc chỉ hiện 1 lần lúc tạo, mất thì tạo mã mới.
 // File này nằm công khai trên GitHub: ghi chú chỉ nên là tên ngắn / mã khách, không ghi số điện thoại, email.
-import { $, el } from './lib/dom.js?v=202612232048';
+import { $, el } from './lib/dom.js?v=202612232105';
 // el() của dom.js chỉ nhận chữ; E() nhận thêm phần tử con
 const E = (tag, attrs = {}, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 

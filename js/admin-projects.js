@@ -1,7 +1,7 @@
 // B177 (Khoa 22/12): Dữ liệu dự án BĐS / KCN — tải Excel từng mã (xuất từ số đang chạy trên web), sửa, tải lên lại → cập nhật tab "Dự án" / "Dự án KCN".
 // Số trên web lưu ở data/projects/<MÃ>.json (+ index.json). File Excel luôn được dựng lại từ JSON nên không cần cất file gốc.
 // Mỗi dự án có cột "Cập nhật" + "Người cập nhật": dòng nào đổi số mà để nguyên 2 cột này thì tự ghi ngày hôm nay + "Admin".
-import { $, el } from './lib/dom.js?v=202612232048';
+import { $, el } from './lib/dom.js?v=202612232105';
 
 let ctx = null; // { api, toast, commitFiles }
 let IDX = null; // data/projects/index.json
@@ -104,6 +104,85 @@ function fromWorkbook(wb, code, loai, old) {
   return { data: out, err, warn, diff: { add, chg, del, n: P.length, changed } };
 }
 
+
+/* ---------- B187 (Khoa 23/12): Sửa số ngay trên Admin (không cần tải Excel về) ----------
+   Mở bảng giống Excel: sheet Dự án (mỗi dòng 1 dự án, trạng thái chọn từ danh sách), Tóm tắt, Nguồn.
+   Lưu = dựng lại workbook → chạy đúng bộ kiểm tra của "Tải lên" (fromWorkbook) → đẩy lên web. */
+const PE = { code: null, loai: null, old: null, J: null, tab: 'p', dirty: false };
+const fmtN = (v) => (v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v));
+function peClose() { if (PE.dirty && !confirm('Còn thay đổi chưa lưu — đóng và bỏ thay đổi?')) return; $('pe-modal')?.remove(); }
+function peInput(val, on, cls) { const i = el('input', { value: val ?? '' }); if (cls) i.className = cls; i.oninput = () => { on(i.value); PE.dirty = true; i.classList.add('ch'); }; return i; }
+function peDraw(msg) {
+  const M = $('pe-modal'); if (!M) return; const J = PE.J, C = COLS[PE.loai];
+  const head = el('div', { class: 'ke-head' }), x = el('button', { type: 'button', class: 'ke-x', 'aria-label': 'Đóng' }, '×'); x.onclick = peClose;
+  head.append(el('b', {}, `Sửa số dự án · ${PE.code}`), el('span', { class: 'muted' }, LOAI[PE.loai]), x);
+  const tabs = el('div', { class: 'ke-tabs' });
+  [['p', `Dự án (${J.p.length})`], ['t', 'Tóm tắt'], ['n', `Nguồn (${J.srcRows.length})`]].forEach(([k, l]) => { const b = el('button', { type: 'button', class: 'ke-tab' + (PE.tab === k ? ' on' : '') }, l); b.onclick = () => { PE.tab = k; peDraw(''); }; tabs.appendChild(b); });
+  const tools = el('div', { class: 'ke-tools' }), wrap = el('div', { class: 'ke-wrap' });
+  if (PE.tab === 'p') {
+    const add = el('button', { type: 'button', class: 'btn ghost' }, '+ Thêm dự án'); add.onclick = () => { J.p.push({ tt: TT[PE.loai][0][0] }); PE.dirty = true; peDraw('Đã thêm 1 dòng ở cuối bảng.'); const w = document.querySelector('.ke-wrap'); if (w) w.scrollTop = w.scrollHeight; };
+    tools.append(add, el('span', { class: 'ke-leg' }, 'Cột số chỉ ghi số (72,4 = 72,4%). Dòng nào đổi số, ngày cập nhật tự ghi hôm nay.'));
+    const t = el('table', { class: 'ke-grid pe-grid' }), hr = el('tr'); hr.appendChild(el('th', {}, '')); C.forEach(([, h]) => hr.appendChild(el('th', {}, h))); hr.appendChild(el('th', {}, 'Cập nhật')); hr.appendChild(el('th', {}, '')); t.appendChild(hr);
+    J.p.forEach((p, i) => {
+      const tr = el('tr'); tr.appendChild(el('th', {}, String(i + 1)));
+      C.forEach(([k, , ty]) => { const td = el('td', { class: ty === 's' ? 'txt' : '' });
+        if (ty === 'tt') { const sel = el('select', {}); TT[PE.loai].forEach(([v, l]) => { const o = el('option', { value: v }, l); if (v === p.tt) o.selected = true; sel.appendChild(o); }); sel.onchange = () => { p.tt = sel.value; PE.dirty = true; sel.classList.add('ch'); }; td.appendChild(sel); }
+        else td.appendChild(peInput(fmtN(p[k]), (v) => { p[k] = v; }, ty === 's' ? 'l' : ''));
+        tr.appendChild(td); });
+      tr.appendChild(el('td', { class: 'f' }, p.cn || ''));
+      const del = el('button', { type: 'button', class: 'mini' }, 'Xoá'); del.onclick = () => { if (del.dataset.c !== '1') { del.dataset.c = '1'; del.textContent = 'Bấm lần nữa'; return; } J.p.splice(i, 1); PE.dirty = true; peDraw(`Đã xoá "${p.ten || 'dòng ' + (i + 1)}".`); };
+      const tdd = el('td', { class: 'f' }); tdd.appendChild(del); tr.appendChild(tdd); t.appendChild(tr);
+    });
+    wrap.appendChild(t);
+  } else if (PE.tab === 't') {
+    const ta = el('textarea', { class: 'pe-ta', rows: '8' }); ta.value = J.tom.join('\n'); ta.oninput = () => { J.tom = ta.value.split('\n'); PE.dirty = true; };
+    const ts = peInput((J.tomsrc || []).join(', '), (v) => { J.tomsrc = v.split(/[,;]/).map((z) => z.trim()).filter(Boolean); }, 'pe-line');
+    const nt = el('textarea', { class: 'pe-ta', rows: '3' }); nt.value = J.note || ''; nt.oninput = () => { J.note = nt.value.trim(); PE.dirty = true; };
+    const fm = el('div', { class: 'pe-form' }); // el() chỉ nhận chữ -> gắn con bằng append
+    fm.append(el('b', {}, 'Tóm tắt — mỗi dòng 1 câu, hiện ngay dưới tiêu đề tab'), ta, el('b', {}, 'Nguồn của phần tóm tắt (mã nguồn, cách nhau bằng dấu phẩy)'), ts, el('b', {}, 'Ghi chú cuối bảng (tuỳ chọn)'), nt);
+    wrap.append(fm);
+  } else {
+    const add = el('button', { type: 'button', class: 'btn ghost' }, '+ Thêm nguồn'); add.onclick = () => { J.srcRows.push(['', '', '', '']); PE.dirty = true; peDraw(''); };
+    tools.append(add, el('span', { class: 'ke-leg' }, 'Mã nguồn ghi ở cột "Nguồn" của sheet Dự án, ví dụ acbs_kbc.'));
+    const t = el('table', { class: 'ke-grid pe-grid' }), hr = el('tr'); ['', 'Mã nguồn', 'Tên nguồn', 'Ngày', 'Link', ''].forEach((h) => hr.appendChild(el('th', {}, h))); t.appendChild(hr);
+    J.srcRows.forEach((r, i) => { const tr = el('tr'); tr.appendChild(el('th', {}, String(i + 1)));
+      r.forEach((v, j) => { const td = el('td', { class: 'txt' }); td.appendChild(peInput(v, (z) => { r[j] = z; }, 'l')); tr.appendChild(td); });
+      const del = el('button', { type: 'button', class: 'mini' }, 'Xoá'); del.onclick = () => { J.srcRows.splice(i, 1); PE.dirty = true; peDraw(''); };
+      const tdd = el('td', { class: 'f' }); tdd.appendChild(del); tr.appendChild(tdd); t.appendChild(tr); });
+    wrap.appendChild(t);
+  }
+  const sv = el('button', { type: 'button', class: 'btn' }, 'Lưu & cập nhật lên web'); sv.onclick = () => peSave(sv);
+  const foot = el('div', { class: 'ke-foot' }); foot.append(el('div', { id: 'pe-msg', class: 'muted', style: 'flex:1' }, msg || ''), sv);
+  M.querySelector('.ke-box').replaceChildren(head, tabs, tools, wrap, foot);
+}
+async function peSave(btn) {
+  const m = $('pe-msg'), J = PE.J;
+  const K = { code: PE.code, loai: PE.loai, cap_nhat: (PE.old && PE.old.cap_nhat) || '', tom: J.tom.map(s).filter(Boolean), tomsrc: J.tomsrc || [], note: J.note || '',
+    src: Object.fromEntries(J.srcRows.filter((r) => s(r[0])).map((r) => [s(r[0]), { t: s(r[1]), d: s(r[2]), ...(s(r[3]) ? { u: s(r[3]) } : {}) }])),
+    p: J.p.filter((p) => COLS[PE.loai].some(([k, , t]) => t !== 'tt' && s(p[k]))) };
+  const r = fromWorkbook(toWorkbook(K), PE.code, PE.loai, PE.old);
+  if ((r.err || []).length) { m.replaceChildren(el('div', { class: 'bad' }, 'Chưa lưu được — sửa các chỗ sau:'), ...r.err.slice(0, 8).map((x) => el('div', { class: 'bad' }, '• ' + x))); return; }
+  if (!r.diff.changed) { m.textContent = 'Không có gì thay đổi so với bản đang chạy trên web.'; return; }
+  btn.disabled = true; m.textContent = 'Đang đẩy lên GitHub…';
+  try {
+    const idx = (await getJSONFile('data/projects/index.json')) || { codes: {} }; idx.codes[PE.code] = PE.loai; idx.cap_nhat = today();
+    await ctx.commitFiles([{ path: `data/projects/${PE.code}.json`, text: JSON.stringify(r.data) }, { path: 'data/projects/index.json', text: JSON.stringify(idx, null, 1) }],
+      `Thủy Trần Invest: sửa số dự án ${PE.code} (thêm ${r.diff.add}, sửa ${r.diff.chg}, bỏ ${r.diff.del.length})`);
+    ctx.toast(`Đã cập nhật dự án ${PE.code} — web đổi sau khoảng 1–3 phút${(r.warn || []).length ? ' · có ' + r.warn.length + ' lưu ý' : ''}`);
+    PE.dirty = false; $('pe-modal')?.remove(); await renderProjects();
+  } catch (e) { m.textContent = e.message; btn.disabled = false; }
+}
+async function openEditor(code, loai) {
+  $('pe-modal')?.remove();
+  const M = el('div', { id: 'pe-modal', class: 'ke-modal' }), box = el('div', { class: 'ke-box' }); box.appendChild(el('p', { class: 'muted' }, 'Đang mở…')); M.appendChild(box); document.body.appendChild(M);
+  try {
+    const old = await getJSONFile(`data/projects/${code}.json`); if (!old) throw new Error('Chưa có dữ liệu dự án cho ' + code);
+    Object.assign(PE, { code, loai, old, tab: 'p', dirty: false,
+      J: { p: JSON.parse(JSON.stringify(old.p)), tom: [...(old.tom || [])], tomsrc: [...(old.tomsrc || [])], note: old.note || '', srcRows: Object.entries(old.src || {}).map(([k, v]) => [k, v.t || '', v.d || '', v.u || '']) } });
+    peDraw('Sửa trực tiếp trong bảng, xong bấm Lưu & cập nhật lên web.');
+  } catch (e) { box.replaceChildren(el('p', { class: 'bad' }, e.message)); }
+}
+
 /* ---------- giao diện ---------- */
 async function getJSONFile(path) { const g = await ctx.api.get(path); return g ? JSON.parse(g.text) : null; }
 async function download(code) {
@@ -145,7 +224,8 @@ function draw() {
   ['Mã', 'Loại', 'Cập nhật', ''].forEach((x) => h.appendChild(el('th', {}, x))); t.appendChild(h);
   Object.entries((IDX && IDX.codes) || {}).sort((a, b) => a[0].localeCompare(b[0])).forEach(([code, loai]) => {
     const tr = el('tr'), dl = el('button', { class: 'mini', type: 'button' }, 'Tải Excel'); dl.onclick = () => download(code);
-    const td = el('td', { class: 'kp-act' }); td.append(dl, upBtn(code, loai));
+    const ed = el('button', { class: 'mini', type: 'button' }, 'Sửa số'); ed.onclick = () => openEditor(code, loai); // B187
+    const td = el('td', { class: 'kp-act' }); td.append(ed, dl, upBtn(code, loai));
     tr.append(el('td', { class: 'b' }, code), el('td', {}, LOAI[loai] || loai), el('td', { class: 'muted', id: 'pj-cn-' + code }, ''), td); t.appendChild(tr);
   });
   // mã mới
@@ -175,7 +255,7 @@ function draw() {
   const pb = el('button', { class: 'btn', id: 'pj-push', type: 'button' }, ok ? `Cập nhật ${ok} mã lên web` : 'Cập nhật lên web'); pb.disabled = !ok; pb.onclick = push;
   const bar = el('div', { class: 'kp-bar' }); bar.append(el('span', { id: 'pj-msg', class: 'muted' }, ''), pb);
   box.replaceChildren(el('h3', {}, 'Dữ liệu dự án BĐS / KCN'),
-    el('p', { class: 'note' }, 'Số trong tab "Dự án" / "Dự án KCN" của từng mã. Bấm Tải Excel (luôn là bản đang chạy trên web) → sửa sheet Dự án / Tóm tắt / Nguồn → bấm Tải lên ở đúng dòng mã đó → xem kiểm tra → Cập nhật lên web.'),
+    el('p', { class: 'note' }, 'Số trong tab "Dự án" / "Dự án KCN" của từng mã. Sửa nhanh: bấm Sửa số → sửa thẳng trong bảng → Lưu & cập nhật lên web. Sửa nhiều: bấm Tải Excel (luôn là bản đang chạy trên web) → sửa sheet Dự án / Tóm tắt / Nguồn → bấm Tải lên ở đúng dòng mã đó → xem kiểm tra → Cập nhật lên web.'),
     t, newRow, pend, bar);
   // ngày cập nhật từng mã (đọc nhẹ, không chặn giao diện)
   Object.keys((IDX && IDX.codes) || {}).forEach((code) => { getJSONFile(`data/projects/${code}.json`).then((K) => { const c = $('pj-cn-' + code); if (c && K) c.textContent = `${K.cap_nhat || ''} · ${K.p.length} dự án`; }).catch(() => {}); });
