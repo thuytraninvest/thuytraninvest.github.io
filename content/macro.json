@@ -7,6 +7,60 @@
       "name": "",
       "items": [
         {
+          "code": "lshd",
+          "name": "Lãi suất huy động",
+          "main": 2,
+          "pct": true,
+          "series": [
+            "Kỳ hạn 1-3 tháng (NHTM lớn)",
+            "Kỳ hạn 6-9 tháng (NHTM lớn)",
+            "Kỳ hạn 13 tháng (NHTM lớn)"
+          ]
+        },
+        {
+          "code": "lslnh",
+          "name": "Lãi suất liên ngân hàng",
+          "pct": true,
+          "series": [
+            "Qua đêm",
+            "Kỳ hạn 1 tuần",
+            "Kỳ hạn 2 tuần"
+          ]
+        },
+        {
+          "code": "nvttm",
+          "name": "OMO",
+          "main": 2,
+          "unit": "tỷ đồng",
+          "diff": true,
+          "series": [
+            "Ròng tín phiếu NHNN",
+            "Ròng OMO",
+            "Bơm/hút ròng của NHNN"
+          ]
+        },
+        {
+          "code": "dhtg",
+          "name": "Tỷ giá",
+          "unit": "đồng/USD"
+        },
+        {
+          "code": "td",
+          "name": "Tổng tín dụng trong nền kinh tế",
+          "scale": 1000,
+          "unit": "nghìn tỷ đồng",
+          "series": [
+            "Tổng tín dụng",
+            "Tăng trưởng"
+          ]
+        },
+        {
+          "code": "hd",
+          "name": "Tổng tiền gửi trong nền kinh tế",
+          "scale": 1000,
+          "unit": "nghìn tỷ đồng"
+        },
+        {
           "code": "gdp",
           "name": "GDP",
           "main": 2,
@@ -19,16 +73,33 @@
           ]
         },
         {
-          "code": "iip",
-          "name": "IIP",
-          "series": [
-            "Tăng trưởng sản xuất công nghiệp"
-          ]
+          "code": "tdgdp",
+          "name": "Tín dụng / GDP",
+          "derive": true,
+          "unit": "%",
+          "main": 2,
+          "note": "Tín dụng / GDP = dư nợ cuối kỳ / GDP danh nghĩa 4 quý gần nhất; các nguồn khác có thể dùng GDP ước tính nên ra quanh 150%"
         },
         {
-          "code": "pmi",
-          "name": "PMI",
-          "unit": "điểm"
+          "code": "dtnh",
+          "name": "Dự trữ ngoại hối"
+        },
+        {
+          "code": "ctt",
+          "name": "Cung tiền tệ",
+          "scale": 1000,
+          "unit": "nghìn tỷ đồng"
+        },
+        {
+          "code": "cctm",
+          "name": "Cán cân thương mại",
+          "main": 2,
+          "diff": true
+        },
+        {
+          "code": "cctt",
+          "name": "Cán cân thanh toán",
+          "diff": true
         },
         {
           "code": "hhdv",
@@ -36,11 +107,6 @@
           "main": 1,
           "scale": 1000,
           "unit": "nghìn tỷ đồng"
-        },
-        {
-          "code": "tn",
-          "name": "Thất nghiệp",
-          "pct": true
         },
         {
           "code": "vdtptxh",
@@ -61,12 +127,6 @@
           "main": 1
         },
         {
-          "code": "cctm",
-          "name": "Cán cân thương mại",
-          "main": 2,
-          "diff": true
-        },
-        {
           "code": "cpi",
           "name": "CPI",
           "pct": true,
@@ -75,81 +135,21 @@
           ]
         },
         {
-          "code": "ctt",
-          "name": "Cung tiền tệ",
-          "scale": 1000,
-          "unit": "nghìn tỷ đồng"
-        },
-        {
-          "code": "hd",
-          "name": "Tổng tiền gửi trong nền kinh tế",
-          "scale": 1000,
-          "unit": "nghìn tỷ đồng"
-        },
-        {
-          "code": "td",
-          "name": "Tổng tín dụng trong nền kinh tế",
-          "scale": 1000,
-          "unit": "nghìn tỷ đồng",
+          "code": "iip",
+          "name": "IIP",
           "series": [
-            "Tổng tín dụng",
-            "Tăng trưởng"
+            "Tăng trưởng sản xuất công nghiệp"
           ]
         },
         {
-          "code": "tdgdp",
-          "name": "Tín dụng / GDP",
-          "derive": true,
-          "unit": "%",
-          "main": 2,
-          "note": "Tín dụng / GDP = dư nợ cuối kỳ / GDP danh nghĩa 4 quý gần nhất; các nguồn khác có thể dùng GDP ước tính nên ra quanh 150%"
+          "code": "pmi",
+          "name": "PMI",
+          "unit": "điểm"
         },
         {
-          "code": "nvttm",
-          "name": "OMO",
-          "main": 2,
-          "unit": "tỷ đồng",
-          "diff": true,
-          "series": [
-            "Ròng tín phiếu NHNN",
-            "Ròng OMO",
-            "Bơm/hút ròng của NHNN"
-          ]
-        },
-        {
-          "code": "lslnh",
-          "name": "Lãi suất liên ngân hàng",
-          "pct": true,
-          "series": [
-            "Qua đêm",
-            "Kỳ hạn 1 tuần",
-            "Kỳ hạn 2 tuần"
-          ]
-        },
-        {
-          "code": "lshd",
-          "name": "Lãi suất huy động",
-          "main": 2,
-          "pct": true,
-          "series": [
-            "Kỳ hạn 1-3 tháng (NHTM lớn)",
-            "Kỳ hạn 6-9 tháng (NHTM lớn)",
-            "Kỳ hạn 13 tháng (NHTM lớn)"
-          ]
-        },
-        {
-          "code": "dhtg",
-          "name": "Tỷ giá",
-          "unit": "đồng/USD"
-        },
-        {
-          "code": "dtnh",
-          "name": "Dự trữ ngoại hối"
-        },
-        {
-          "code": "cctt",
-          "name": "Cán cân thanh toán",
-          "diff": true
+          "code": "tn",
+          "name": "Thất nghiệp",
+          "pct": true
         },
         {
           "code": "tcns",
