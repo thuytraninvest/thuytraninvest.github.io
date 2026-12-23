@@ -1,6 +1,6 @@
 // Vẽ biểu đồ theo định nghĩa lấy từ file Excel: cột / đường / vùng; cụm, chồng, chồng 100%; 2 trục khi khác đơn vị.
-import { fmt } from './format.js?v=202612232105';
-import { C, draw, charts, chartCard, axisOpts, xCat, legendItem } from './charts.js?v=202612232105';
+import { fmt } from './format.js?v=202612232253';
+import { C, draw, charts, chartCard, axisOpts, xCat, legendItem } from './charts.js?v=202612232253';
 
 // Bảng màu cố định (đủ cho 16 mã) — mã nào cũng giữ một màu
 export const PAL = [...C.s, '#5B6B82', '#D4A017', '#2E7D5B', '#B03A6F', '#6C8EBF', '#8C6D46', '#3B3F8F', '#7FA36B', '#C0504D', '#4BACC6'];
@@ -100,6 +100,52 @@ export function xlDraw(grid, id, spec) {
   }
   const scales = { x: { ...xCat, stacked: anyStack, ...(spec.allLabels || spec.labels.length <= 6 ? { ticks: { ...xCat.ticks, autoSkip: false, font: { size: 10, ...(spec.allLabels ? { weight: '600' } : {}) }, ...(spec.allLabels ? { color: C.text } : {}), ...(spec.labels.length > 18 ? { maxRotation: 90, minRotation: 90 } : {}) } } : {}) }, y: { ...axisOpts(u1), stacked: anyStack, ...(pct100 && u1 === '%' ? { max: 1, min: 0 } : {}) } };
   if (u2) scales.y1 = { ...axisOpts(u2), position: 'right', grid: { drawOnChartArea: false }, stacked: false };
+  // B189 (Khoa 23/12): chuẩn phân tích — tăng trưởng YoY/QoQ không tính khi kỳ so sánh LỖ hoặc bằng 0 (% vô nghĩa, ví dụ lỗ 10 → lãi 50 ra -600%).
+  // Ghép đường "Tăng trưởng X YoY/QoQ" với cột X cùng chart; kỳ gốc ≤ 0 thì để trống, rê chuột vào cột thấy ghi chú "lỗ → lãi"…
+  {
+    const norm = (t) => String(t).toLowerCase().replace(/\(%\)|\(yoy\)|\(qoq\)|yoy|qoq|tăng trưởng|^tt |\(pbt\)/g, '').replace(/\s+/g, ' ').trim();
+    const ALIAS = { lnst: ['lợi nhuận ròng', 'lnst', 'lợi nhuận sau thuế'], lng: ['lợi nhuận gộp'], lntt: ['lợi nhuận trước thuế', 'lntt'], 'doanh thu': ['doanh thu thuần', 'doanh thu hoạt động', 'doanh thu'], nii: ['thu nhập lãi thuần'], nonii: ['thu nhập ngoài lãi'], toi: ['tổng thu nhập hoạt động', 'thu nhập hoạt động'] };
+    const bars = sets.filter((d) => d.type === 'bar');
+    const yearly = spec.labels.length && spec.labels.every((l) => /^\d{4}/.test(String(l)) && !/Q|T\d/.test(String(l)));
+    sets.filter((d) => d.unit === '%' && /YoY|QoQ/i.test(d.label)).forEach((g) => {
+      const key = norm(g.label), cands = ALIAS[key] || [key];
+      const b = bars.find((x) => cands.some((c) => norm(x.label) === c)) || bars.find((x) => cands.some((c) => c.length > 3 && norm(x.label).includes(c)));
+      if (!b) return;
+      const k = /QoQ/i.test(g.label) || yearly ? 1 : 4, src = b.raw && b.rawUnit !== '%' ? b.raw : b.data;
+      const lab = (v) => (v < 0 ? 'lỗ' : v > 0 ? 'lãi' : '0');
+      g.data = g.data.map((v, i) => { const base = src[i - k], cur = src[i];
+        if (v == null || base == null || base > 0) return v;
+        (b.note = b.note || [])[i] = `${/QoQ/i.test(g.label) ? 'QoQ' : 'YoY'}: ${lab(base)} → ${cur == null ? '?' : lab(cur)}`; return null; });
+    });
+  }
+  // B188 (Khoa 23/12): trục phải % bị vài quý bất thường (nền thấp, doanh thu gần 0…) kéo lên hàng nghìn % -> các đường còn lại dẹt.
+  // Giới hạn trục theo mức thường gặp (80% số quý): đường tăng trưởng tối đa ±300%; tỷ lệ khác (biên, CIR…) chỉ cắt khi có quý vọt hẳn ra ngoài.
+  // Quý vượt khung chạm mép, rê chuột vẫn thấy số thật.
+  if (scales.y1 && u2 === '%') {
+    const gs = sets.filter((d) => d.yAxisID === 'y1');
+    const vals = gs.flatMap((d) => d.data).filter((v) => v != null && isFinite(v));
+    if (vals.length >= 4) {
+      const growth = gs.every((d) => /YoY|QoQ|YTD|tăng trưởng|^TB ngành/i.test(d.label)) || /^Tăng trưởng/i.test(spec.title || ''); // đường TB ngành đi kèm không làm mất nhận diện
+      const a = vals.map(Math.abs).sort((x, y) => x - y), p80 = a[Math.floor((a.length - 1) * 0.8)], mx = a[a.length - 1];
+      let lim = Math.max(0.5, Math.ceil(p80 * 1.5 * 2) / 2); if (growth) lim = Math.min(3, lim); // làm tròn 50%
+      const hi = Math.max(...vals) > lim * 1.05, lo = Math.min(...vals) < -lim * 1.05;
+      if ((hi || lo) && (growth || mx > 2 * Math.max(p80, 0.5))) {
+        if (hi) scales.y1.max = lim; if (lo) scales.y1.min = -lim;
+        // quý vượt khung: ghim ở mép trục + tam giác ▲/▼ (không ghi chữ cho đỡ rối — rê chuột xem số thật) (đường liền, không mất điểm); bảng & tooltip vẫn số thật
+        const top = hi ? lim : Infinity, bot = lo ? -lim : -Infinity;
+        gs.forEach((d) => {
+          const real = d.data.slice(); d.capRaw = real; if (!d.raw) { d.raw = real; d.rawUnit = d.unit; }
+          const cut = real.map((v) => (v == null ? 0 : v > top ? 1 : v < bot ? -1 : 0));
+          d.data = real.map((v, i) => (cut[i] > 0 ? top : cut[i] < 0 ? bot : v)); d.cut = cut;
+          d.cubicInterpolationMode = 'monotone'; // không cho đường cong vọt quá mép
+          d.pointStyle = cut.map((k) => (k ? 'triangle' : 'circle')); d.pointRotation = cut.map((k) => (k < 0 ? 180 : 0));
+          d.pointRadius = cut.map((k) => (k ? 5 : 0)); d.pointBackgroundColor = d.borderColor; d.pointBorderWidth = 0; d.clip = 8; // tam giác ở mép không bị cắt nửa
+        });
+        const sb = card.querySelector('.card-h .sub');
+        if (sb) sb.textContent += ` · trục phải tối đa ±${Math.round(lim * 100)}% (rê chuột xem số thật)`;
+      }
+    }
+  }
   if (spec.fit) { scales.y.beginAtZero = false; if (scales.y1) scales.y1.beginAtZero = false; } // B185: chart toàn đường -> trục Y ôm sát dữ liệu, không ép từ 0
   const a3 = parts.flatMap((p) => p.series).find((x) => x.ax3);
   if (a3) scales.y2 = { ...axisOpts(a3.unit), position: 'right', grid: { drawOnChartArea: false }, stacked: false, beginAtZero: true, ticks: { ...(axisOpts(a3.unit).ticks || {}), color: a3.fix || undefined } };
@@ -110,8 +156,8 @@ export function xlDraw(grid, id, spec) {
     options: {
       interaction: { mode: 'index', intersect: false }, scales,
       plugins: { tooltip: { callbacks: { label: (c) => {
-        const d = c.dataset, v = c.raw;
-        return ` ${fmt(v, d.unit)}${d.raw && d.rawUnit !== '%' ? ` (${fmt(d.raw[c.dataIndex], d.rawUnit)}${d.rawUnit === 'tỷ' ? ' tỷ' : ''})` : ''}   ${d.label}`;
+        const d = c.dataset, v = d.capRaw ? d.capRaw[c.dataIndex] : c.raw;
+        return ` ${fmt(v, d.unit)}${d.raw && d.rawUnit !== '%' ? ` (${fmt(d.raw[c.dataIndex], d.rawUnit)}${d.rawUnit === 'tỷ' ? ' tỷ' : ''})` : ''}   ${d.label}${d.note && d.note[c.dataIndex] ? '  · ' + d.note[c.dataIndex] : ''}`;
       } } } },
     },
   }, { head, rows });
