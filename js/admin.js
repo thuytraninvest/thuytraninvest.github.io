@@ -1,13 +1,14 @@
 // Trang quản trị TFin (bản GitHub Pages): bật/tắt biểu đồ, lưu thẳng config/display.json vào kho GitHub
-import { $, el } from './lib/dom.js?v=202612222224';
-import { withAbbr } from './lib/abbr.js?v=202612222224';
-import { initPosts, showList, isDirty } from './admin-posts.js?v=202612222224';
-import { initFormulas } from './admin-formulas.js?v=202612222224';
-import { initBctc, renderSaved } from './admin-bctc.js?v=202612222224';
-import { initMacro, renderMacro } from './admin-macro.js?v=202612222224';
-import { initProjects, renderProjects } from './admin-projects.js?v=202612222224'; // B177: dữ liệu dự án BĐS/KCN
-import { initAccess, renderAccess, accessDirty } from './admin-access.js?v=202612222224'; // B179: mã truy cập
-import { initKafi, loadKafi, kafiDirty } from './admin-kafi.js?v=202612222224';
+import { $, el } from './lib/dom.js?v=202612232036';
+import { withAbbr } from './lib/abbr.js?v=202612232036';
+import { initPosts, showList, isDirty } from './admin-posts.js?v=202612232036';
+import { initFormulas } from './admin-formulas.js?v=202612232036';
+import { initBctc, renderSaved } from './admin-bctc.js?v=202612232036';
+import { initMacro, renderMacro } from './admin-macro.js?v=202612232036';
+import { initProjects, renderProjects } from './admin-projects.js?v=202612232036'; // B177: dữ liệu dự án BĐS/KCN
+import { initAccess, renderAccess, accessDirty } from './admin-access.js?v=202612232036'; // B179: mã truy cập
+import { initKafi, loadKafi, kafiDirty } from './admin-kafi.js?v=202612232036';
+import { initOrder, renderOrder, orderDirty } from './admin-order.js?v=202612232036'; // B183: thứ tự Vĩ mô & Hàng hóa
 
 const SECTOR_LABEL = { 'ngan-hang': 'Ngân hàng', 'chung-khoan': 'Chứng khoán', 'bat-dong-san': 'Bất động sản', 'san-xuat': 'Sản xuất' };
 const FILE = 'config/display.json';
@@ -93,7 +94,7 @@ async function commitFiles(files, message) {
 }
 
 function showSetup(msg) {
-  ['pane-bctc', 'pane-fx', 'pane-display', 'pane-posts', 'pane-editor', 'pane-access', 'adm-tabs'].forEach((id) => $(id).classList.add('hidden')); $('btn-disconnect').classList.add('hidden');
+  ['pane-bctc', 'pane-fx', 'pane-display', 'pane-posts', 'pane-editor', 'pane-access', 'pane-order', 'adm-tabs'].forEach((id) => $(id).classList.add('hidden')); $('btn-disconnect').classList.add('hidden');
   $('gh-setup').classList.remove('hidden');
   const g = GH || guessRepo();
   $('gh-owner').value = g.owner || ''; $('gh-repo').value = g.repo || ''; $('gh-branch').value = g.branch || 'main';
@@ -305,7 +306,7 @@ $('btn-reset').onclick = () => {
   const walk = (o) => { for (const k of Object.keys(o)) { if (o[k] === false) o[k] = true; else if (typeof o[k] === 'object' && o[k]) walk(o[k]); } };
   walk(CFG[curSector] || {}); render(); updateBar();
 };
-window.addEventListener('beforeunload', (e) => { if ((SAVED && countChanges()) || isDirty() || kafiDirty() || accessDirty()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if ((SAVED && countChanges()) || isDirty() || kafiDirty() || accessDirty() || orderDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ================= Chuyển mục: Hiển thị biểu đồ / Bài viết / Đầu tư ================= */
 let curPane = sessionStorage.getItem('tfin_admin_pane') || 'display';
@@ -318,16 +319,19 @@ function showPane(p) {
   $('pane-kafi').classList.toggle('hidden', p !== 'kafi');
   $('pane-note').classList.toggle('hidden', p !== 'note');
   $('pane-access').classList.toggle('hidden', p !== 'access');
+  $('pane-order').classList.toggle('hidden', p !== 'order');
+  if (p === 'order' && GH) renderOrder();
   if (p === 'access' && GH) renderAccess();
   if (p === 'kafi') loadKafi().catch((e) => toast(e.message));
   if (p === 'bctc' && GH) { renderSaved(); renderMacro(); renderProjects(); } // danh sách file đã lưu + tín dụng toàn hệ thống (cần đã kết nối GitHub)
-  if (p === 'display' || p === 'bctc' || p === 'fx' || p === 'kafi' || p === 'note' || p === 'access') { $('pane-posts').classList.add('hidden'); $('pane-editor').classList.add('hidden'); }
+  if (p === 'display' || p === 'bctc' || p === 'fx' || p === 'kafi' || p === 'note' || p === 'access' || p === 'order') { $('pane-posts').classList.add('hidden'); $('pane-editor').classList.add('hidden'); }
   else showList(p);
 }
 $('adm-tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-pane]'); if (!b || b.dataset.pane === curPane && b.dataset.pane === 'display') return;
   if (curPane === 'display' && countChanges()) { toast('Bạn còn thay đổi biểu đồ chưa lưu — bấm “Lưu thay đổi” trước.'); return; }
   if (curPane === 'kafi' && kafiDirty()) { toast('Bạn còn thay đổi trang KAFI chưa lưu — bấm “Lưu thay đổi” trước.'); return; }
+  if (curPane === 'order' && orderDirty()) { toast('Bạn còn thay đổi thứ tự Vĩ mô / Hàng hóa chưa lưu — bấm “Lưu thứ tự” trước.'); return; }
   if (curPane === 'access' && accessDirty()) { toast('Bạn còn thay đổi mã truy cập chưa lưu — bấm “Lưu thay đổi” trước.'); return; }
   showPane(b.dataset.pane);
 });
@@ -336,6 +340,7 @@ initBctc({ api, toast, commitFiles });
 initMacro({ api, toast });
 initProjects({ api, toast, commitFiles });
 initAccess({ api, toast });
+initOrder({ api, toast });
 initFormulas();
 initKafi({ api, toast });
 

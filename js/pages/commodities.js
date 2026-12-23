@@ -1,7 +1,7 @@
 // HÀNG HÓA: giá lấy trực tiếp từ WiChart mỗi lần mở trang; danh sách mặt hàng ở content/commodities.json
-import { el, getJSON } from '../lib/dom.js?v=202612222224';
-import { C, draw, chartCard, lineDs, xCat, legendItem, dropCharts } from '../lib/charts.js?v=202612222224';
-import { PAL } from '../lib/xlchart.js?v=202612222224';
+import { el, getJSON } from '../lib/dom.js?v=202612232036';
+import { C, draw, chartCard, lineDs, xCat, legendItem, dropCharts, brushZoom } from '../lib/charts.js?v=202612232036';
+import { PAL } from '../lib/xlchart.js?v=202612232036';
 
 const API = 'https://api.wichart.vn/vietnambiz/vi-mo?key=hanghoa&name=';
 const cache = {}; // giữ dữ liệu trong phiên, chuyển trang không tải lại
@@ -44,45 +44,32 @@ export async function render(root, { query }) {
   root.querySelector('.page-h p').textContent = K.intro;
   root.querySelector('.cm-src').textContent = K.source;
   const all = K.groups.flatMap((g) => g.items);
-  let sel = query.get('ma') || all[0].code, range = 366;
-
-  const box = root.querySelector('#cm-groups');
-  const tiles = {};
+  let sel = all.some((x) => x.code === query.get('ma')) ? query.get('ma') : all[0].code, range = 366, zoom = null; // zoom: [từ, đến] khi kéo chuột chọn 1 đoạn
+  // B183 (Khoa 23/12): bỏ lưới ô giá — chọn mặt hàng bằng ô sổ xuống, mới vào chỉ hiện chart đầu tiên; thứ tự theo content/commodities.json (admin › Vĩ mô & Hàng hóa)
+  const box = root.querySelector('#cm-groups'), pick = h('select', { 'aria-label': 'Chọn mặt hàng', class: 'cm-select' });
   K.groups.forEach((g) => {
-    const grid = h('div', { class: 'cm-grid' });
-    g.items.forEach((it) => {
-      const t = h('button', { class: 'cm-tile', type: 'button', 'aria-pressed': String(it.code === sel) },
-        h('div', { class: 'cm-name' }, it.name), h('div', { class: 'cm-val' }, '…'), h('div', { class: 'cm-sub' }, ''));
-      t.onclick = () => { sel = it.code; Object.entries(tiles).forEach(([c, x]) => x.setAttribute('aria-pressed', String(c === sel))); detail().then(() => root.querySelector('#cm-detail').scrollIntoView({ behavior: 'smooth', block: 'start' })); history.replaceState(null, '', `#/hang-hoa?ma=${sel}`); };
-      tiles[it.code] = t; grid.append(t);
-      load(it).then((d) => {
-        const s = d.series[it.main ?? 0] || d.series[0];
-        if (!s) throw new Error('no data');
-        const n = s.data.length, last = s.data[n - 1], prev = s.data[n - 2];
-        const chg = prev && prev[1] ? last[1] / prev[1] - 1 : null;
-        t.querySelector('.cm-val').replaceChildren(num(last[1]), h('span', { class: 'cm-unit' }, ' ' + s.unit));
-        const c = h('span', { class: chg > 0 ? 'up' : chg < 0 ? 'down' : '' }, chg == null ? '' : `${chg > 0 ? '▲' : chg < 0 ? '▼' : ''} ${nfd(2).format(Math.abs(chg) * 100)}%`);
-        t.querySelector('.cm-sub').replaceChildren(c, ` · ${dmy(last[0])}`);
-      }).catch(() => { t.querySelector('.cm-val').textContent = 'Chưa lấy được giá'; t.classList.add('cm-err'); });
-    });
-    box.append(h('div', { class: 'section-t' }, g.name), grid);
+    const opts = g.items.map((it) => { const o = h('option', { value: it.code }, it.name); if (it.code === sel) o.selected = true; return o; });
+    if (g.name && K.groups.length > 1) pick.append(h('optgroup', { label: g.name }, ...opts)); else pick.append(...opts);
   });
-
+  pick.onchange = () => { sel = pick.value; zoom = null; detail(); history.replaceState(null, '', `#/hang-hoa?ma=${sel}`); };
+  box.append(h('div', { class: 'cm-pick' }, h('span', { class: 'flabel' }, 'Mặt hàng'), pick));
   async function detail() {
     const it = all.find((x) => x.code === sel) || all[0];
     const dv = root.querySelector('#cm-detail');
     dropCharts('cm-');
-    dv.replaceChildren(h('div', { class: 'section-t' }, 'Biểu đồ'));
+    dv.replaceChildren();
     const seg = h('div', { class: 'seg' }, ...RANGES.map(([l, d]) => {
-      const b = h('button', { type: 'button', 'aria-pressed': String(d === range) }, l);
-      b.onclick = () => { range = d; detail(); }; return b;
+      const b = h('button', { type: 'button', 'aria-pressed': String(!zoom && d === range) }, l);
+      b.onclick = () => { range = d; zoom = null; detail(); }; return b;
     }));
-    dv.append(h('div', { class: 'filters' }, h('span', { class: 'flabel' }, 'Khoảng'), seg));
+    const rs = h('button', { type: 'button', class: 'btn ghost zoom-reset' }, '↺ Xem lại toàn bộ'); rs.onclick = () => { zoom = null; detail(); };
+    dv.append(h('div', { class: 'filters' }, h('span', { class: 'flabel' }, 'Khoảng'), seg, zoom ? rs : h('span', { class: 'zoom-hint' }, 'Mẹo: kéo chuột ngang trên biểu đồ để phóng to 1 đoạn')));
     const grid = h('div', {}); dv.append(grid);
     let d;
     try { d = await load(it); } catch { grid.append(h('div', { class: 'card empty' }, 'Chưa lấy được dữ liệu từ nguồn, anh chị thử tải lại trang sau.')); return; }
+    if (it.code !== sel) return; // đã chọn mặt hàng khác trong lúc tải
     const end = Math.max(...d.series.map((s) => s.data[s.data.length - 1][0])), from = end - range * 864e5;
-    const times = [...new Set(d.series.flatMap((s) => s.data.map((p) => p[0])).filter((t) => t >= from))].sort((a, b) => a - b);
+    const times = [...new Set(d.series.flatMap((s) => s.data.map((p) => p[0])).filter((t) => (zoom ? t >= zoom[0] && t <= zoom[1] : t >= from)))].sort((a, b) => a - b);
     const labels = times.map(dmy);
     const sets = d.series.map((s, i) => { const m = new Map(s.data.map((p) => [p[0], p[1]])); return { ...lineDs(s.name, times.map((t) => m.get(t) ?? null), PAL[i % PAL.length]), unit: s.unit }; });
     const unit = d.series[0].unit;
@@ -94,6 +81,7 @@ export async function render(root, { query }) {
         scales: { x: xCat, y: { grid: { color: C.grid, drawTicks: false }, border: { display: false }, ticks: { padding: 6, maxTicksLimit: 6, callback: (v) => num(v) } } },
         plugins: { tooltip: { callbacks: { label: (c) => ` ${num(c.raw)} ${c.dataset.unit}   ${c.dataset.label}` } } } },
     }, { head: ['Ngày', ...sets.map((s) => s.label)], rows: labels.map((l, i) => [l, ...sets.map((s) => num(s.data[i]))]).reverse() });
+    brushZoom('cm-chart', (i0, i1) => { zoom = [times[i0], times[i1]]; detail(); }); // B184
   }
   detail();
 }

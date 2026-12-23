@@ -583,7 +583,12 @@
         "Doanh thu theo mảng": {
           "DT tháng MWG": true,
           "Tỷ trọng lũy kế": true,
-          "Tỷ trọng tháng": true
+          "Tỷ trọng tháng": true,
+          "FPT DT theo mảng": true,
+          "FPT LNTT theo mảng": true,
+          "FPT CNTT nước ngoài thị trường": true,
+          "FPT đơn hàng ký mới": true,
+          "FPT deals": true
         },
         "Nhà máy điện (POW)": {
           "POW sản lượng": true,

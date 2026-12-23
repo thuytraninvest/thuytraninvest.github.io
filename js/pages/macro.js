@@ -1,7 +1,7 @@
 // VĨ MÔ: số liệu vĩ mô Việt Nam lấy trực tiếp từ WiChart mỗi lần mở trang; danh sách chỉ số ở content/macro.json
-import { el, getJSON } from '../lib/dom.js?v=202612222224';
-import { dropCharts } from '../lib/charts.js?v=202612222224';
-import { xlDraw } from '../lib/xlchart.js?v=202612222224';
+import { el, getJSON } from '../lib/dom.js?v=202612232036';
+import { dropCharts, brushZoom } from '../lib/charts.js?v=202612232036';
+import { xlDraw } from '../lib/xlchart.js?v=202612232036';
 
 const API = 'https://api.wichart.vn/vietnambiz/vi-mo?name=';
 const cache = {};
@@ -72,54 +72,38 @@ export async function render(root, { query }) {
   root.querySelector('.page-h p').textContent = K.intro;
   root.querySelector('.cm-src').textContent = K.source;
   const all = K.groups.flatMap((g) => g.items);
-  let sel = query.get('ma') || all[0].code, years = null, byYear = false;
-  const box = root.querySelector('#vm-groups'), tiles = {};
+  let sel = all.some((x) => x.code === query.get('ma')) ? query.get('ma') : all[0].code, years = null, byYear = false, zoom = null; // zoom: [từ, đến] khi kéo chuột chọn 1 đoạn
+  // B183 (Khoa 23/12): bỏ lưới ô số liệu — chọn chỉ số bằng ô sổ xuống, mới vào chỉ hiện chart đầu tiên; thứ tự theo content/macro.json (admin › Vĩ mô & Hàng hóa)
+  const box = root.querySelector('#vm-groups'), pick = h('select', { 'aria-label': 'Chọn chỉ số vĩ mô', class: 'cm-select' });
   K.groups.forEach((g) => {
-    const grid = h('div', { class: 'cm-grid' });
-    g.items.forEach((it) => {
-      const t = h('button', { class: 'cm-tile', type: 'button', 'aria-pressed': String(it.code === sel) },
-        h('div', { class: 'cm-name' }, it.name), h('div', { class: 'cm-val' }, '…'), h('div', { class: 'cm-sub' }, ''));
-      t.onclick = () => { sel = it.code; years = null; byYear = false; Object.entries(tiles).forEach(([c, x]) => x.setAttribute('aria-pressed', String(c === sel))); detail().then(() => root.querySelector('#vm-detail').scrollIntoView({ behavior: 'smooth', block: 'start' })); history.replaceState(null, '', `#/vi-mo?ma=${sel}`); };
-      tiles[it.code] = t; grid.append(t);
-      load(it).then((d) => {
-        const s = d.series[it.main ?? 0] || d.series[0]; if (!s) throw new Error('no data');
-        const n = s.data.length, last = s.data[n - 1], prev = s.data[n - 2], f = freqOf(s.data);
-        t.querySelector('.cm-val').replaceChildren(fmtV(last[1], s.unit), h('span', { class: 'cm-unit' }, s.unit === '%' ? '' : ' ' + s.unit));
-        // thay đổi so với kỳ trước: % thì điểm %, còn lại % thay đổi
-        let txt = '', dir = 0;
-        if (prev) {
-          if (s.unit === '%') { const dd = (last[1] - prev[1]) * 100; dir = Math.sign(dd); txt = `${nfd(2).format(Math.abs(dd))} điểm %`; }
-          else if (it.diff || last[1] <= 0 || prev[1] <= 0) { const dd = last[1] - prev[1]; dir = Math.sign(dd); txt = `${fmtV(Math.abs(dd), s.unit)} ${s.unit}`; } // số có thể âm (OMO, cán cân, bội chi): thay đổi tuyệt đối
-          else { const c = last[1] / prev[1] - 1; dir = Math.sign(c); txt = `${nfd(2).format(Math.abs(c) * 100)}%`; }
-        }
-        const c = h('span', { class: dir > 0 ? 'up' : dir < 0 ? 'down' : '' }, txt ? `${dir > 0 ? '▲' : dir < 0 ? '▼' : ''} ${txt}` : '');
-        t.querySelector('.cm-sub').replaceChildren(c, `${txt ? ' · ' : ''}${s.name} · ${per(last[0], f)}`);
-      }).catch(() => { t.querySelector('.cm-val').textContent = 'Chưa lấy được số liệu'; t.classList.add('cm-err'); });
-    });
-    if (g.name) box.append(h('div', { class: 'section-t' }, g.name)); // không chia nhóm: bỏ tiêu đề nhóm
-    box.append(grid);
+    const opts = g.items.map((it) => { const o = h('option', { value: it.code }, it.name); if (it.code === sel) o.selected = true; return o; });
+    if (g.name && K.groups.length > 1) pick.append(h('optgroup', { label: g.name }, ...opts)); else pick.append(...opts);
   });
-
+  pick.onchange = () => { sel = pick.value; years = null; byYear = false; zoom = null; detail(); history.replaceState(null, '', `#/vi-mo?ma=${sel}`); };
+  box.append(h('div', { class: 'cm-pick' }, h('span', { class: 'flabel' }, 'Chỉ số'), pick));
   async function detail() {
     const it = all.find((x) => x.code === sel) || all[0];
     const dv = root.querySelector('#vm-detail');
     dropCharts('vm-');
-    dv.replaceChildren(h('div', { class: 'section-t' }, 'Biểu đồ'));
+    dv.replaceChildren();
     const grid = h('div', {});
     let d;
     try { d = await load(it); } catch { dv.append(h('div', { class: 'card empty' }, 'Chưa lấy được dữ liệu từ nguồn, anh chị thử tải lại trang sau.')); return; }
+    if (it.code !== sel) return; // đã chọn chỉ số khác trong lúc tải
     if (d.seriesY && byYear) d = { ...d, series: d.seriesY, lab: d.labY }; // B172: chỉ số có bản theo năm
     const main = d.series[it.main ?? 0] || d.series[0], f = freqOf(main.data);
     if (years == null) years = f === 'D' ? 1 : f === 'Y' ? 99 : 5;
     const seg = h('div', { class: 'seg' }, ...RANGES.map(([l, y]) => {
-      const b = h('button', { type: 'button', 'aria-pressed': String(y === years) }, l);
-      b.onclick = () => { years = y; detail(); }; return b;
+      const b = h('button', { type: 'button', 'aria-pressed': String(!zoom && y === years) }, l);
+      b.onclick = () => { years = y; zoom = null; detail(); }; return b;
     }));
     const fq = !d.seriesY && !byYear ? null : h('div', { class: 'seg' }, ...[['Theo quý', false], ['Theo năm', true]].map(([l, v]) => {
-      const b = h('button', { type: 'button', 'aria-pressed': String(v === byYear) }, l); b.onclick = () => { byYear = v; years = null; detail(); }; return b; }));
-    dv.append(h('div', { class: 'filters' }, ...(fq ? [h('span', { class: 'flabel' }, 'Kỳ'), fq] : []), h('span', { class: 'flabel' }, 'Khoảng'), seg), grid);
+      const b = h('button', { type: 'button', 'aria-pressed': String(v === byYear) }, l); b.onclick = () => { byYear = v; years = null; zoom = null; detail(); }; return b; }));
+    const rs = h('button', { type: 'button', class: 'btn ghost zoom-reset' }, '↺ Xem lại toàn bộ'); rs.onclick = () => { zoom = null; detail(); };
+    dv.append(h('div', { class: 'filters' }, ...(fq ? [h('span', { class: 'flabel' }, 'Kỳ'), fq] : []), h('span', { class: 'flabel' }, 'Khoảng'), seg,
+      zoom ? rs : h('span', { class: 'zoom-hint' }, 'Mẹo: kéo chuột ngang trên biểu đồ để phóng to 1 đoạn')), grid);
     const end = Math.max(...d.series.map((s) => s.data[s.data.length - 1][0])), from = end - years * 366 * 864e5;
-    const times = [...new Set(d.series.flatMap((s) => s.data.map((p) => p[0])).filter((t) => t >= from))].sort((a, b) => a - b);
+    const times = [...new Set(d.series.flatMap((s) => s.data.map((p) => p[0])).filter((t) => (zoom ? t >= zoom[0] && t <= zoom[1] : t >= from)))].sort((a, b) => a - b);
     const labels = times.map((t) => (d.lab && d.lab[t]) || per(t, f));
     const u0 = (d.series.find((s) => s.kind === 'bar') || d.series[0]).unit;
     const byKind = (kind) => d.series.filter((s) => s.kind === kind);
@@ -132,7 +116,8 @@ export async function render(root, { query }) {
     const units = [...new Set(d.series.map((s) => s.unit))].map((u) => (u === '%' ? '%' : u));
     const sub = `${units.join(' · ')} · cập nhật ${String(d.updated || '').replace(/^Ngày\s*/, '')}`;
     const sub2 = it.note ? `${sub} · ${it.note}` : sub; // B172: ghi chú cách tính (content/macro.json)
-    xlDraw(grid, 'vm-chart', { title: it.name, sub: sub2, labels, parts, tall: true });
+    xlDraw(grid, 'vm-chart', { title: it.name, sub: sub2, labels, parts, tall: true, fit: parts.every((p) => p.kind === 'line') }); // B185: toàn đường (tỷ giá, lãi suất…) thì không ép trục từ 0
+    brushZoom('vm-chart', (i0, i1) => { zoom = [times[i0], times[i1]]; detail(); }); // B184
   }
   detail();
 }

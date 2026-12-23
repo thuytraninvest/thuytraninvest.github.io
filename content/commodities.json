@@ -1,7 +1,7 @@
 {
   "title": "Giá hàng hóa",
-  "intro": "Giá cập nhật mỗi khi mở trang. Bấm vào từng ô để xem biểu đồ lịch sử.",
-  "source": "Nguồn dữ liệu: WiChart. Giá cập nhật theo ngày, ngày cập nhật ghi trên từng ô. Dầu Brent, khí thiên nhiên, Baltic Dry Index: Investing.com.",
+  "intro": "Giá cập nhật mỗi khi mở trang. Chọn mặt hàng ở ô bên dưới để xem biểu đồ lịch sử.",
+  "source": "Nguồn dữ liệu: WiChart. Giá cập nhật theo ngày, ngày cập nhật ghi trên biểu đồ. Dầu Brent, khí thiên nhiên, Baltic Dry Index: Investing.com.",
   "groups": [
     {
       "name": "Vàng & năng lượng",

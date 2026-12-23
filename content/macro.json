@@ -1,7 +1,7 @@
 {
   "title": "Vĩ mô Việt Nam",
-  "intro": "Số liệu cập nhật mỗi khi mở trang. Bấm vào từng ô để xem biểu đồ lịch sử.",
-  "source": "Nguồn dữ liệu: WiChart (tổng hợp từ Cục Thống kê, Ngân hàng Nhà nước, Bộ Tài chính). Kỳ số liệu ghi trên từng ô.",
+  "intro": "Số liệu cập nhật mỗi khi mở trang. Chọn chỉ số ở ô bên dưới để xem biểu đồ lịch sử.",
+  "source": "Nguồn dữ liệu: WiChart (tổng hợp từ Cục Thống kê, Ngân hàng Nhà nước, Bộ Tài chính). Kỳ số liệu ghi trên biểu đồ.",
   "groups": [
     {
       "name": "",

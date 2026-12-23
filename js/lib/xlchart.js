@@ -1,6 +1,6 @@
 // Vẽ biểu đồ theo định nghĩa lấy từ file Excel: cột / đường / vùng; cụm, chồng, chồng 100%; 2 trục khi khác đơn vị.
-import { fmt } from './format.js?v=202612222224';
-import { C, draw, charts, chartCard, axisOpts, xCat, legendItem } from './charts.js?v=202612222224';
+import { fmt } from './format.js?v=202612232036';
+import { C, draw, charts, chartCard, axisOpts, xCat, legendItem } from './charts.js?v=202612232036';
 
 // Bảng màu cố định (đủ cho 16 mã) — mã nào cũng giữ một màu
 export const PAL = [...C.s, '#5B6B82', '#D4A017', '#2E7D5B', '#B03A6F', '#6C8EBF', '#8C6D46', '#3B3F8F', '#7FA36B', '#C0504D', '#4BACC6'];
@@ -100,6 +100,7 @@ export function xlDraw(grid, id, spec) {
   }
   const scales = { x: { ...xCat, stacked: anyStack, ...(spec.allLabels || spec.labels.length <= 6 ? { ticks: { ...xCat.ticks, autoSkip: false, font: { size: 10, ...(spec.allLabels ? { weight: '600' } : {}) }, ...(spec.allLabels ? { color: C.text } : {}), ...(spec.labels.length > 18 ? { maxRotation: 90, minRotation: 90 } : {}) } } : {}) }, y: { ...axisOpts(u1), stacked: anyStack, ...(pct100 && u1 === '%' ? { max: 1, min: 0 } : {}) } };
   if (u2) scales.y1 = { ...axisOpts(u2), position: 'right', grid: { drawOnChartArea: false }, stacked: false };
+  if (spec.fit) { scales.y.beginAtZero = false; if (scales.y1) scales.y1.beginAtZero = false; } // B185: chart toàn đường -> trục Y ôm sát dữ liệu, không ép từ 0
   const a3 = parts.flatMap((p) => p.series).find((x) => x.ax3);
   if (a3) scales.y2 = { ...axisOpts(a3.unit), position: 'right', grid: { drawOnChartArea: false }, stacked: false, beginAtZero: true, ticks: { ...(axisOpts(a3.unit).ticks || {}), color: a3.fix || undefined } };
   const head = ['Kỳ', ...sets.map((d) => d.label)];

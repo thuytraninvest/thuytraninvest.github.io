@@ -1,6 +1,6 @@
 // Nền tảng biểu đồ dùng chung: màu, plugin (crosshair, đường TB, watermark), thẻ biểu đồ, xem bảng
-import { el, $, buildTable } from './dom.js?v=202612222224';
-import { fmt, fmtAxis } from './format.js?v=202612222224';
+import { el, $, buildTable } from './dom.js?v=202612232036';
+import { fmt, fmtAxis } from './format.js?v=202612232036';
 
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 export const C = {
@@ -69,6 +69,32 @@ export function draw(id, cfg, tableData) {
   cfg.options = { ...(cfg.options || {}), devicePixelRatio: Math.max(2, window.devicePixelRatio || 1) };
   charts[id] = new Chart($(id), cfg);
   if (tableData) { tables[id] = tableData; renderTable(id); }
+}
+/* B184 (Khoa 23/12): kéo chuột ngang trên biểu đồ để chọn 1 đoạn thời gian -> onPick(chỉ số đầu, chỉ số cuối) theo nhãn trục X.
+   Chỉ với chuột (điện thoại kéo là cuộn trang); kéo xong không mở khung phóng to. */
+export function brushZoom(id, onPick) {
+  const cv = $(id); if (!cv || cv._brush) return; cv._brush = true;
+  const wrap = cv.parentElement, box = el('div', { class: 'brush-sel hidden' }); wrap.appendChild(box);
+  let x0 = null, moved = false;
+  const area = () => charts[id] && charts[id].chartArea;
+  const clampX = (x) => { const a = area(); return Math.max(a.left, Math.min(a.right, x)); };
+  const idx = (x) => { const ch = charts[id], n = ch.data.labels.length; return Math.max(0, Math.min(n - 1, Math.round(ch.scales.x.getValueForPixel(x)))); };
+  const pos = (e) => e.clientX - cv.getBoundingClientRect().left;
+  const show = (x1) => { const a = area(), l = Math.min(x0, x1), w = Math.abs(x1 - x0);
+    Object.assign(box.style, { left: cv.offsetLeft + l + 'px', top: cv.offsetTop + a.top + 'px', width: w + 'px', height: a.bottom - a.top + 'px' }); box.classList.remove('hidden'); };
+  cv.style.cursor = 'crosshair';
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !area()) return;
+    const x = pos(e), a = area(); if (x < a.left || x > a.right) return;
+    x0 = x; moved = false; cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', (e) => { if (x0 == null) return; const x = clampX(pos(e)); if (Math.abs(x - x0) > 6) { moved = true; show(x); } });
+  cv.addEventListener('pointerup', (e) => {
+    if (x0 == null) return; const x1 = clampX(pos(e)), a0 = x0; x0 = null; box.classList.add('hidden');
+    if (!moved) return; cv._dragged = true; // chặn lần bấm (click) đi kèm -> không mở khung phóng to
+    const i0 = idx(Math.min(a0, x1)), i1 = idx(Math.max(a0, x1)); if (i1 > i0) onPick(i0, i1);
+  });
+  cv.addEventListener('click', (e) => { if (cv._dragged) { cv._dragged = false; e.stopPropagation(); } }, true);
 }
 export function dropCharts(prefix = '') {
   Object.keys(charts).filter((k) => k.startsWith(prefix)).forEach((k) => { charts[k].destroy(); delete charts[k]; });
