@@ -1,6 +1,6 @@
 // Mục "Tín dụng toàn hệ thống" (trong Cập nhật BCTC): lưu bản sao số dư nợ tín dụng toàn hệ thống vào kho
 // data/macro/tin_dung_he_thong.json — web đọc file này trước, WiChart chỉ để lấy số mới. Nhập tay thì giữ, không bị WiChart ghi đè.
-import { $, el } from './lib/dom.js?v=202612242141';
+import { $, el } from './lib/dom.js?v=202612242159';
 
 const FILE = 'data/macro/tin_dung_he_thong.json';
 const WICHART = 'https://api.wichart.vn/vietnambiz/vi-mo?name=td';

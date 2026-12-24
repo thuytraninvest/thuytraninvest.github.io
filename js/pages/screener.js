@@ -1,8 +1,8 @@
 // B191 (Khoa 24/12): Bộ lọc cổ phiếu — chỉ trong các mã đang có trên web (Ngân hàng, Chứng khoán, Bất động sản, Sản xuất).
 // Số BCTC (tiền ròng, tăng trưởng 4 quý) lấy từ dữ liệu Vietcap trên web; P/E, P/B, ROE, cổ tức, vốn hóa lấy từ VNDirect;
 // YTD = giá đóng cửa gần nhất so với phiên cuối năm trước. Số VNDirect + giá lưu trong trình duyệt tới mốc 15h kế tiếp.
-import { el, getJSON } from '../lib/dom.js?v=202612242141';
-import { SECTORS } from '../sectors/index.js?v=202612242141';
+import { el, getJSON } from '../lib/dom.js?v=202612242159';
+import { SECTORS } from '../sectors/index.js?v=202612242159';
 
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
@@ -39,7 +39,7 @@ function untilCut() {
   return Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate(), 15 - 7) + (h0 >= 15 ? 86400e3 : 0);
 }
 async function vndData(codes) {
-  const key = 'tti-scr:' + codes.length;
+  const key = 'tti-scr2:' + codes.length; // B196: đổi khóa để bỏ bộ nhớ cũ (YTD tính sai theo giá chưa điều chỉnh)
   try { const o = JSON.parse(localStorage.getItem(key) || 'null'); if (o && o.until > Date.now()) return o; } catch (e) { /* không có bộ nhớ trình duyệt */ }
   const R = {}, P = {};
   for (let i = 0; i < codes.length; i += 40) {
@@ -59,7 +59,8 @@ async function vndData(codes) {
         ]);
         let d = b.data || []; if (h0 < 15) d = d.filter((x) => x.date !== today);
         const y0 = (a.data || []).at(-1), l = d.at(-1);
-        P[c] = [y0 ? y0.close : null, l ? l.close : null, l ? l.date : null];
+        // B196 (Khoa 24/12): YTD dùng giá ĐÃ ĐIỀU CHỈNH cổ tức/chia tách (adClose) của phiên cuối năm trước — giá thường làm YTD thấp sai ở 123/142 mã
+        P[c] = [y0 ? (y0.adClose || y0.close) : null, l ? l.close : null, l ? l.date : null];
       } catch (e) { P[c] = [null, null, null]; }
     }));
   }
@@ -97,7 +98,9 @@ export async function render(root) {
   const slug = Object.fromEntries(SECTORS.map((s) => [s.label, s.slug]));
   const rows = Object.values(B.rows).map((r) => {
     const R = V.R[r.c] || {}, P = V.P[r.c] || [], cap = R.MARKETCAP ? R.MARKETCAP / 1e9 : null;
-    const o = { ...r, cap, pe: R.PRICE_TO_EARNINGS, pb: R.PRICE_TO_BOOK, roe: R.ROAE_TR_AVG4Q, dy: R.DIVIDEND_YIELD, px: P[1], pxDate: P[2], ytd: P[0] && P[1] ? P[1] / P[0] - 1 : null };
+    const o = { ...r, cap, pe: R.PRICE_TO_EARNINGS, pb: R.PRICE_TO_BOOK,
+      // B198 (Khoa 24/12): ROE = P/B ÷ P/E (= EPS ÷ BVPS, cổ đông mẹ) để khớp với P/E, P/B; ROE gốc VNDirect lệch ở PAN, FRT, IDC, VGC. Thiếu/lỗ → dùng ROE gốc
+      roe: R.PRICE_TO_EARNINGS > 0 && R.PRICE_TO_BOOK > 0 ? R.PRICE_TO_BOOK / R.PRICE_TO_EARNINGS : R.ROAE_TR_AVG4Q, dy: R.DIVIDEND_YIELD, px: P[1], pxDate: P[2], ytd: P[0] && P[1] ? P[1] / P[0] - 1 : null };
     if (r.q) { o.g = R.NET_PROFIT_QR_GRYOY ?? null; o.gr = R.NET_SALES_QR_GRYOY ?? null; o.base = Infinity; }
     o.ncCap = r.nc != null && cap ? r.nc / cap : null;
     return o;
@@ -120,7 +123,7 @@ export async function render(root) {
   clear.onclick = () => { on.clear(); q = ''; grp = ''; search.value = ''; sel.value = ''; pills.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); [sortK, sortD] = ['cap', -1]; draw(); };
   const count = h('div', { class: 'sc-count' }), tw = h('div', { class: 'card tbl-wrap sc-tbl' });
   box.replaceChildren(pills, notes, h('div', { class: 'sc-tools' }, search, sel, clear, count), tw,
-    h('p', { class: 'note' }, 'Nguồn: tiền ròng và tăng trưởng 4 quý tính từ BCTC (Vietcap) trên web; P/E, P/B, ROE (4 quý), cổ tức, vốn hóa: VNDirect; YTD so với giá đóng cửa phiên cuối năm trước. Chứng khoán (*) tạm dùng tăng trưởng quý gần nhất. Không phải khuyến nghị đầu tư.'));
+    h('p', { class: 'note' }, 'Nguồn: tiền ròng và tăng trưởng 4 quý tính từ BCTC (Vietcap) trên web; P/E, P/B, cổ tức, vốn hóa: VNDirect; ROE = P/B ÷ P/E (lợi nhuận 4 quý cổ đông mẹ ÷ vốn chủ); YTD so với giá đóng cửa phiên cuối năm trước. Chứng khoán (*) tạm dùng tăng trưởng quý gần nhất. Không phải khuyến nghị đầu tư.'));
 
   function cell(r, k) {
     switch (k) {
