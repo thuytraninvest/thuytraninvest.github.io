@@ -61,6 +61,10 @@
         {
           "code": "dong",
           "name": "Đồng thế giới"
+        },
+        {
+          "code": "bac",
+          "name": "Bạc thế giới"
         }
       ]
     },
@@ -107,6 +111,23 @@
         {
           "code": "ca_tra",
           "name": "Cá tra"
+        }
+      ]
+    },
+    {
+      "name": "Nông sản",
+      "items": [
+        {
+          "code": "ca_phe",
+          "name": "Cà phê trong nước"
+        },
+        {
+          "code": "tieu",
+          "name": "Tiêu trong nước"
+        },
+        {
+          "code": "lua",
+          "name": "Lúa trong nước"
         }
       ]
     },
