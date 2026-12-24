@@ -1,10 +1,10 @@
 // TRANG CHỦ: tổng hợp nhanh các ngành + lối vào Bài viết (Đầu tư là tab riêng trên menu)
-import { el } from '../lib/dom.js?v=202612242120';
-import { fmt, withUnit, qLabel, pctChg, chgHtml, fmtDate } from '../lib/format.js?v=202612242120';
-import { SECTORS } from '../sectors/index.js?v=202612242120';
-import { loadSector, sumEnt } from './data.js?v=202612242120';
-import { loadIndex, SECTIONS } from './content.js?v=202612242120';
-import { getJSON } from '../lib/dom.js?v=202612242120';
+import { el } from '../lib/dom.js?v=202612242127';
+import { fmt, withUnit, qLabel, pctChg, chgHtml, fmtDate } from '../lib/format.js?v=202612242127';
+import { SECTORS } from '../sectors/index.js?v=202612242127';
+import { loadSector, sumEnt } from './data.js?v=202612242127';
+import { loadIndex, SECTIONS } from './content.js?v=202612242127';
+import { getJSON } from '../lib/dom.js?v=202612242127';
 
 // Mỗi ngành một "biến số sống còn" — chỉnh nội dung tại đây
 const FOCUS = [

@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612242120';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612242120';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612242120';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612242120';
-import { navigate, setUrl, link } from '../router.js?v=202612242120';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612242120';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612242120';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612242127';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612242127';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612242127';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612242127';
+import { navigate, setUrl, link } from '../router.js?v=202612242127';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612242127';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612242127';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -831,7 +831,7 @@ function tnCharts(T, sys) {
   const out = [
     // B166 (Khoa 19/12): dư nợ cho vay và tiền gửi KH toàn ngành cạnh nhau; QoQ mặc định ẩn, bấm chú thích để bật
     { key: 'Toàn ngành · Dư nợ tín dụng và tăng trưởng', title: 'Toàn ngành · Dư nợ tín dụng, tiền gửi và tăng trưởng', sub: 'tỷ đồng (trục trái) · tỷ lệ (trục phải)',
-      parts: combo([bar('Dư nợ cho vay KH', T.L, 0), bar('Tiền gửi khách hàng', T.dep, 1)], [{ ...ln('YoY tín dụng', T.ch(T.L, 4), 3), fix: '#1E88E5' }, { ...ln('YoY tiền gửi', T.ch(T.dep, 4), 3), fix: '#7A5C9E' }, { ...ln('YTD tín dụng', T.ytd(T.L), 4), fix: '#C2185B' }, { ...ln('YTD tiền gửi', T.ytd(T.dep), 4), fix: '#B8903F' },
+      parts: combo([bar('Dư nợ cho vay KH', T.L, 0), bar('Tiền gửi khách hàng', T.dep, 1)], [{ ...ln('YTD tín dụng', T.ytd(T.L), 4), fix: '#C2185B' }, { ...ln('YTD tiền gửi', T.ytd(T.dep), 4), fix: '#B8903F' },
         { ...ln('QoQ tín dụng', T.ch(T.L, 1), 2), fix: '#D9785A', toggle: true, defHidden: true }, { ...ln('QoQ tiền gửi', T.ch(T.dep, 1), 2), fix: '#4A79A0', toggle: true, defHidden: true }]) },
     // B169 (Khoa 21/12): chênh lệch cho vay − tiền gửi KH của các NH niêm yết (khác số "toàn hệ thống" báo chí hay dẫn từ NHNN)
     { key: 'Toàn ngành · Chênh lệch cho vay và tiền gửi KH', title: 'Toàn ngành · Chênh lệch cho vay và tiền gửi KH', sub: 'tỷ đồng (trục trái) · tỷ lệ (trục phải) · cộng các NH niêm yết, không phải toàn hệ thống',
@@ -847,7 +847,7 @@ function tnCharts(T, sys) {
     const last = S.map((v, i) => [v, i]).filter((x) => x[0] != null).pop(), sh = T.L[last[1]] / last[0];
     out.push({ key: 'Toàn ngành · Tín dụng niêm yết so với toàn hệ thống', title: 'Toàn ngành · Tín dụng niêm yết so với toàn hệ thống',
       sub: `tỷ đồng (trục trái) · tỷ lệ (trục phải) · niêm yết chiếm ${fmt(sh, '%')} hệ thống (${T.q[last[1]]})`,
-      parts: combo([bar(`${XL.codes.length} NH niêm yết`, T.L, 0), bar('Toàn hệ thống (NHNN)', S, 1)], [ln('QoQ niêm yết', T.ch(T.L, 1), 6), ln('QoQ toàn hệ thống', T.ch(S, 1), 7, [2, 3]), ln('YoY niêm yết', T.ch(T.L, 4), 2), ln('YoY toàn hệ thống', T.ch(S, 4), 3, [5, 3]), ln('YTD niêm yết', T.ytd(T.L), 4), ln('YTD toàn hệ thống', T.ytd(S), 5)]) }); // B82 (Khoa 18/12): thêm YTD
+      parts: combo([bar(`${XL.codes.length} NH niêm yết`, T.L, 0), bar('Toàn hệ thống (NHNN)', S, 1)], [ln('QoQ niêm yết', T.ch(T.L, 1), 6), ln('QoQ toàn hệ thống', T.ch(S, 1), 7, [2, 3]), ln('YTD niêm yết', T.ytd(T.L), 4), ln('YTD toàn hệ thống', T.ytd(S), 5)]) }); // B82 (Khoa 18/12): thêm YTD
   }
   out.push(
     // số dư (nợ xấu, nhóm 2): thêm YTD = so với cuối năm trước; trích lập là số phát sinh → "lũy kế từ đầu năm so với cùng kỳ" (Khoa 17/12)

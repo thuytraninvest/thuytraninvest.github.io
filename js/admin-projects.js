@@ -1,7 +1,7 @@
 // B177 (Khoa 22/12): Dữ liệu dự án BĐS / KCN — tải Excel từng mã (xuất từ số đang chạy trên web), sửa, tải lên lại → cập nhật tab "Dự án" / "Dự án KCN".
 // Số trên web lưu ở data/projects/<MÃ>.json (+ index.json). File Excel luôn được dựng lại từ JSON nên không cần cất file gốc.
 // Mỗi dự án có cột "Cập nhật" + "Người cập nhật": dòng nào đổi số mà để nguyên 2 cột này thì tự ghi ngày hôm nay + "Admin".
-import { $, el } from './lib/dom.js?v=202612242120';
+import { $, el } from './lib/dom.js?v=202612242127';
 
 let ctx = null; // { api, toast, commitFiles }
 let IDX = null; // data/projects/index.json
