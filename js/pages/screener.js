@@ -1,8 +1,8 @@
 // B191 (Khoa 24/12): Bộ lọc cổ phiếu — chỉ trong các mã đang có trên web (Ngân hàng, Chứng khoán, Bất động sản, Sản xuất).
 // Số BCTC (tiền ròng, tăng trưởng 4 quý) lấy từ dữ liệu Vietcap trên web; P/E, P/B, ROE, cổ tức, vốn hóa lấy từ VNDirect;
 // YTD = giá đóng cửa gần nhất so với phiên cuối năm trước. Số VNDirect + giá lưu trong trình duyệt tới mốc 15h kế tiếp.
-import { el, getJSON } from '../lib/dom.js?v=202612242127';
-import { SECTORS } from '../sectors/index.js?v=202612242127';
+import { el, getJSON } from '../lib/dom.js?v=202612242132';
+import { SECTORS } from '../sectors/index.js?v=202612242132';
 
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
@@ -16,14 +16,14 @@ const PRESETS = [
     f: (r) => r.g != null && r.g > 0.3 && r.gr != null && r.gr > 0.2 && r.base >= 300 && r.cap >= 1000, sort: ['g', -1] },
   { k: 'cheap', label: 'Định giá rẻ', note: 'P/E < 7, P/B < 1,2 và ROE > 15%',
     f: (r) => r.pe > 0 && r.pe < 7 && r.pb > 0 && r.pb < 1.2 && r.roe > 0.15, sort: ['pe', 1] },
-  { k: 'div', label: 'Cổ tức cao', note: 'Tỷ suất cổ tức tiền mặt 12 tháng ≥ 5% (⚠ trên 20%: thường là cổ tức đặc biệt một lần)',
-    f: (r) => r.dy != null && r.dy >= 0.05, sort: ['dy', -1] },
+  { k: 'div', label: 'Cổ tức cao', note: 'Tỷ suất cổ tức tiền mặt 12 tháng > 5% (⚠ trên 20%: thường là cổ tức đặc biệt một lần)',
+    f: (r) => r.dy != null && r.dy > 0.05, sort: ['dy', -1] },
   { k: 'ytd', label: 'Dẫn đầu YTD', note: 'Giá tăng ≥ 20% so với phiên cuối năm trước',
     f: (r) => r.ytd != null && r.ytd >= 0.2, sort: ['ytd', -1] },
 ];
 const COLS = [
   ['c', 'Mã'], ['grp', 'Ngành'], ['px', 'Giá (nghìn)'], ['ytd', 'YTD'], ['g', 'LNST 4Q YoY'], ['gr', 'DT 4Q YoY'],
-  ['pe', 'P/E'], ['pb', 'P/B'], ['roe', 'ROE'], ['dy', 'Cổ tức'], ['ncCap', 'Tiền ròng / Vốn hóa'], ['cap', 'Vốn hóa (tỷ)'],
+  ['pe', 'P/E'], ['pb', 'P/B'], ['roe', 'ROE'], ['dy', 'Cổ tức'], ['cash', 'Tiền + ĐTNH (tỷ)'], ['nc', 'Tiền ròng (tỷ)'], ['ncCap', 'Tiền ròng / Vốn hóa'], ['cap', 'Vốn hóa (tỷ)'],
 ];
 
 const nf = (d) => new Intl.NumberFormat('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -78,11 +78,12 @@ async function bctc() {
     return { g: a != null && b > 0 && a > 0 ? a / b - 1 : null, gr: x != null && y > 0 ? x / y - 1 : null, base: b }; };
   const cash = (S, c, stinv) => { const t = last(S['Tiền và tương đương tiền']?.[c]), v1 = last(S['Vay ngắn hạn']?.[c]), v2 = last(S['Vay dài hạn']?.[c]);
     return t == null ? null : t + (stinv || 0) - (v1 || 0) - (v2 || 0); };
+  const gross = (S, c, stinv) => { const t = last(S['Tiền và tương đương tiền']?.[c]); return t == null ? null : t + (stinv || 0); };
   add(bank, 'Ngân hàng', (c, S) => growth(S['Lợi nhuận sau thuế (PAT)']?.[c], S['Tổng thu nhập hoạt động (TOI)']?.[c]));
   add(sec, 'Chứng khoán', () => ({ q: true })); // CK: tạm lấy tăng trưởng quý gần nhất của VNDirect
-  add(prod, 'Sản xuất', (c, S) => ({ ...growth(S['Lợi nhuận ròng']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, last(S['Giá trị thuần đầu tư ngắn hạn']?.[c])) }));
+  add(prod, 'Sản xuất', (c, S) => ({ ...growth(S['Lợi nhuận ròng']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, last(S['Giá trị thuần đầu tư ngắn hạn']?.[c])), cash: gross(S, c, last(S['Giá trị thuần đầu tư ngắn hạn']?.[c])) }));
   const st61 = reB && reB.rows && reB.rows['61'] && reB.rows['61'].v;
-  add(re, 'Bất động sản', (c, S) => ({ ...growth(S['Lợi nhuận sau thuế']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, st61 ? last(st61[c]) : 0) }));
+  add(re, 'Bất động sản', (c, S) => ({ ...growth(S['Lợi nhuận sau thuế']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, st61 ? last(st61[c]) : 0), cash: gross(S, c, st61 ? last(st61[c]) : 0) }));
   return { rows: out, name, asOf: (prod || bank || {}).asOf || '' };
 }
 
@@ -104,10 +105,10 @@ export async function render(root) {
   const pxDate = rows.map((r) => r.pxDate).filter(Boolean).sort().at(-1) || '';
   root.querySelector('.page-h p').textContent = `BCTC đến ${B.asOf} · giá đóng cửa ${pxDate.split('-').reverse().join('/')} · bấm nút để lọc, bấm nhiều nút để kết hợp điều kiện`;
 
-  const on = new Set(); let q = '', grp = '', sortK = 'cap', sortD = -1;
+  const on = new Set(['cash']); let q = '', grp = '', sortK = 'ncCap', sortD = -1; // B193: mặc định bật sẵn Tiền mặt nhiều
   const pills = h('div', { class: 'sc-pills' }), notes = h('div', { class: 'sc-notes' });
   PRESETS.forEach((p) => {
-    const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false' }, p.label);
+    const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on.has(p.k)) }, p.label);
     b.onclick = () => { if (on.has(p.k)) on.delete(p.k); else { on.add(p.k); [sortK, sortD] = p.sort; } b.setAttribute('aria-pressed', String(on.has(p.k))); draw(); };
     pills.append(b);
   });
@@ -131,6 +132,7 @@ export async function render(root) {
       case 'roe': return pct1(r.roe);
       case 'dy': return r.dy == null ? '–' : pct1(r.dy) + (r.dy > 0.2 ? ' ⚠' : '');
       case 'ncCap': return r.ncCap == null ? '–' : pct(r.ncCap).replace('+', '');
+      case 'cash': case 'nc': return r[k] == null ? '–' : nf(0).format(r[k]);
       case 'cap': return r.cap == null ? '–' : nf(0).format(r.cap);
       default: return '';
     }

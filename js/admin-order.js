@@ -1,6 +1,6 @@
 // B183 (Khoa 23/12): Admin → "Vĩ mô & Hàng hóa": sắp xếp thứ tự chỉ số trong ô sổ xuống của trang Vĩ mô và Hàng hóa.
 // Mục đầu tiên = chart hiện ra khi mới vào trang. Lưu thẳng content/macro.json và content/commodities.json (chỉ đổi thứ tự, giữ nguyên mọi trường khác).
-import { $, el } from './lib/dom.js?v=202612242127';
+import { $, el } from './lib/dom.js?v=202612242132';
 const E = (tag, attrs = {}, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 
 const FILES = [{ path: 'content/macro.json', label: 'Vĩ mô' }, { path: 'content/commodities.json', label: 'Hàng hóa' }];
