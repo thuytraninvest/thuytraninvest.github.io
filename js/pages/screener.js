@@ -1,8 +1,8 @@
 // B191 (Khoa 24/12): Bộ lọc cổ phiếu — chỉ trong các mã đang có trên web (Ngân hàng, Chứng khoán, Bất động sản, Sản xuất).
 // Số BCTC (tiền ròng, tăng trưởng 4 quý) lấy từ dữ liệu Vietcap trên web; P/E, P/B, ROE, cổ tức, vốn hóa lấy từ VNDirect;
 // YTD = giá đóng cửa gần nhất so với phiên cuối năm trước. Số VNDirect + giá lưu trong trình duyệt tới mốc 15h kế tiếp.
-import { el, getJSON } from '../lib/dom.js?v=202612242132';
-import { SECTORS } from '../sectors/index.js?v=202612242132';
+import { el, getJSON } from '../lib/dom.js?v=202612242136';
+import { SECTORS } from '../sectors/index.js?v=202612242136';
 
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
@@ -16,8 +16,8 @@ const PRESETS = [
     f: (r) => r.g != null && r.g > 0.3 && r.gr != null && r.gr > 0.2 && r.base >= 300 && r.cap >= 1000, sort: ['g', -1] },
   { k: 'cheap', label: 'Định giá rẻ', note: 'P/E < 7, P/B < 1,2 và ROE > 15%',
     f: (r) => r.pe > 0 && r.pe < 7 && r.pb > 0 && r.pb < 1.2 && r.roe > 0.15, sort: ['pe', 1] },
-  { k: 'div', label: 'Cổ tức cao', note: 'Tỷ suất cổ tức tiền mặt 12 tháng > 5% (⚠ trên 20%: thường là cổ tức đặc biệt một lần)',
-    f: (r) => r.dy != null && r.dy > 0.05, sort: ['dy', -1] },
+  { k: 'div', label: 'Cổ tức cao', note: 'Tỷ suất cổ tức tiền mặt 12 tháng ≥ 7% (⚠ trên 20%: thường là cổ tức đặc biệt một lần)',
+    f: (r) => r.dy != null && r.dy >= 0.07, sort: ['dy', -1] },
   { k: 'ytd', label: 'Dẫn đầu YTD', note: 'Giá tăng ≥ 20% so với phiên cuối năm trước',
     f: (r) => r.ytd != null && r.ytd >= 0.2, sort: ['ytd', -1] },
 ];
