@@ -4,6 +4,7 @@ from production import chiso, SGA
 
 # dòng biểu đồ bổ sung (không có trong file Excel): id dòng trong *_charts.json → tên chỉ số
 EXTRA_ROWS = {'x1': SGA}
+PARENT_KEYS = {'LNST cổ đông mẹ', 'VCSH cổ đông mẹ'}  # B199
 
 def _align(head, vals, target):
     """Đưa chuỗi theo tiêu đề 'head' về đúng thứ tự 'target' (thiếu -> None)."""
@@ -53,6 +54,7 @@ def production_code(model, vc, code, X, D=None, name=None):
     if D is not None:
         _extend(D['quarters'], hq, key=_qkey); _extend(D['years'], [int(h) for h in hy], key=str)
         for lab in D['series']:
+            if lab in PARENT_KEYS: continue  # B199: do parent.py ghi (giữ số cũ, tự đệm độ dài)
             for k, L in (('series', D['quarters']), ('seriesY', D['years'])):
                 for c in D[k][lab]: D[k][lab][c] = (D[k][lab][c] or []) + [None] * (len(L) - len(D[k][lab][c] or []))
             D['series'][lab][code] = _align(hq, q.get(lab, []), [_qkey(x) for x in D['quarters']])

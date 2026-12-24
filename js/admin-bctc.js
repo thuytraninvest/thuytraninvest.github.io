@@ -1,8 +1,8 @@
 // Mục "Cập nhật BCTC": thả file *_BCTC_*.xlsx tải từ Vietcap -> tính lại trên trình duyệt (Pyodide + công thức file Excel)
 // -> xem trước -> đẩy tất cả file dữ liệu lên GitHub trong 1 lần commit.
-import { $, el } from './lib/dom.js?v=202612242159';
+import { $, el } from './lib/dom.js?v=202612242230';
 
-const ENGINE = ['xleval.py', 'xlcalc.py', 'dlc_calc.py', 'yearly.py', 'vietcap_fill.py', 'production.py', 'update.py', 'realestate.py', 'fin.py', 'admin_api.py'];
+const ENGINE = ['xleval.py', 'xlcalc.py', 'dlc_calc.py', 'yearly.py', 'vietcap_fill.py', 'production.py', 'update.py', 'realestate.py', 'fin.py', 'parent.py', 'admin_api.py'];
 const DATA = ['data/engine/production_model.json', 'data/engine/bank_model.json', 'data/engine/securities_model.json',
   'data/sectors/production_charts.json', 'data/sectors/production.json', 'data/sectors/realestate_bctc.json', 'data/sectors/realestate.json',
   'data/sectors/bank_charts.json', 'data/sectors/bank.json', 'data/sectors/securities_charts.json', 'data/sectors/securities.json'];

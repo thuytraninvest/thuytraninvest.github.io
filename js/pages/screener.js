@@ -1,8 +1,8 @@
 // B191 (Khoa 24/12): Bộ lọc cổ phiếu — chỉ trong các mã đang có trên web (Ngân hàng, Chứng khoán, Bất động sản, Sản xuất).
 // Số BCTC (tiền ròng, tăng trưởng 4 quý) lấy từ dữ liệu Vietcap trên web; P/E, P/B, ROE, cổ tức, vốn hóa lấy từ VNDirect;
 // YTD = giá đóng cửa gần nhất so với phiên cuối năm trước. Số VNDirect + giá lưu trong trình duyệt tới mốc 15h kế tiếp.
-import { el, getJSON } from '../lib/dom.js?v=202612242159';
-import { SECTORS } from '../sectors/index.js?v=202612242159';
+import { el, getJSON } from '../lib/dom.js?v=202612242230';
+import { SECTORS } from '../sectors/index.js?v=202612242230';
 
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
@@ -71,7 +71,7 @@ async function vndData(codes) {
 
 // gom chỉ tiêu BCTC theo ngành từ dữ liệu trên web
 async function bctc() {
-  const [bank, sec, prod, re, reB] = await Promise.all(['bank', 'securities', 'production', 'realestate', 'realestate_bctc']
+  const [bank, sec, prod, re, reB, secX] = await Promise.all(['bank', 'securities', 'production', 'realestate', 'realestate_bctc', 'securities_charts']
     .map((f) => getJSON(`data/sectors/${f}.json`).catch(() => null)));
   const out = {}, name = {};
   const add = (D, grp, fn) => { if (!D) return; (D.entities || []).forEach((e) => { const c = e.code || e; name[c] = e.name || ''; out[c] = { c, grp, ...fn(c, D.series || {}) }; }); };
@@ -80,11 +80,15 @@ async function bctc() {
   const cash = (S, c, stinv) => { const t = last(S['Tiền và tương đương tiền']?.[c]), v1 = last(S['Vay ngắn hạn']?.[c]), v2 = last(S['Vay dài hạn']?.[c]);
     return t == null ? null : t + (stinv || 0) - (v1 || 0) - (v2 || 0); };
   const gross = (S, c, stinv) => { const t = last(S['Tiền và tương đương tiền']?.[c]); return t == null ? null : t + (stinv || 0); };
-  add(bank, 'Ngân hàng', (c, S) => growth(S['Lợi nhuận sau thuế (PAT)']?.[c], S['Tổng thu nhập hoạt động (TOI)']?.[c]));
-  add(sec, 'Chứng khoán', () => ({ q: true })); // CK: tạm lấy tăng trưởng quý gần nhất của VNDirect
-  add(prod, 'Sản xuất', (c, S) => ({ ...growth(S['Lợi nhuận ròng']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, last(S['Giá trị thuần đầu tư ngắn hạn']?.[c])), cash: gross(S, c, last(S['Giá trị thuần đầu tư ngắn hạn']?.[c])) }));
+  // B199 (Khoa 24/12): ROE giống trang Chi tiết của web = LNST cổ đông mẹ 4 quý gần nhất / VCSH cổ đông mẹ bình quân 4 mốc cuối quý (thiếu số mẹ → hợp nhất)
+  const roe4 = (n, e) => { if (!n || !e) return null; const a = n.slice(-4), b = e.slice(-4); if (a.length < 4 || b.length < 4 || [...a, ...b].some((v) => v == null)) return null; const d = b.reduce((t, v) => t + v, 0) / 4; return d > 0 ? a.reduce((t, v) => t + v, 0) / d : null; };
+  add(bank, 'Ngân hàng', (c, S) => ({ ...growth(S['Lợi nhuận sau thuế (PAT)']?.[c], S['Tổng thu nhập hoạt động (TOI)']?.[c]), roe4: roe4(S['LNST cổ đông mẹ']?.[c] || S['Lợi nhuận sau thuế (PAT)']?.[c], S['VCSH thuộc về công ty mẹ']?.[c]) }));
+  const xr = (id, c) => secX && secX.rows && secX.rows[id] && secX.rows[id].v[c];
+  add(sec, 'Chứng khoán', (c, S) => { const m = xr('167', c), q = xr('180', c); const ni = m && q ? m.map((v, i) => (v == null || q[i] == null ? null : v * q[i])) : null;
+    return { q: true, roe4: roe4(ni, S['VCSH thuộc về cổ đông công ty mẹ']?.[c]) }; }); // CK: tăng trưởng tạm lấy quý gần nhất của VNDirect
+  add(prod, 'Sản xuất', (c, S) => ({ ...growth(S['Lợi nhuận ròng']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, last(S['Giá trị thuần đầu tư ngắn hạn']?.[c])), cash: gross(S, c, last(S['Giá trị thuần đầu tư ngắn hạn']?.[c])), roe4: S['LNST cổ đông mẹ']?.[c] && S['VCSH cổ đông mẹ']?.[c] ? roe4(S['LNST cổ đông mẹ'][c], S['VCSH cổ đông mẹ'][c]) : roe4(S['Lợi nhuận ròng']?.[c], S['VCSH']?.[c]) }));
   const st61 = reB && reB.rows && reB.rows['61'] && reB.rows['61'].v;
-  add(re, 'Bất động sản', (c, S) => ({ ...growth(S['Lợi nhuận sau thuế']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, st61 ? last(st61[c]) : 0), cash: gross(S, c, st61 ? last(st61[c]) : 0) }));
+  add(re, 'Bất động sản', (c, S) => ({ ...growth(S['Lợi nhuận sau thuế']?.[c], S['Doanh thu thuần']?.[c]), nc: cash(S, c, st61 ? last(st61[c]) : 0), cash: gross(S, c, st61 ? last(st61[c]) : 0), roe4: reB?.rows?.pm7?.v?.[c] && reB?.rows?.pm30?.v?.[c] ? roe4(reB.rows.pm7.v[c], reB.rows.pm30.v[c]) : roe4(reB?.rows?.['7']?.v?.[c], reB?.rows?.['30']?.v?.[c]) }));
   return { rows: out, name, asOf: (prod || bank || {}).asOf || '' };
 }
 
@@ -100,7 +104,8 @@ export async function render(root) {
     const R = V.R[r.c] || {}, P = V.P[r.c] || [], cap = R.MARKETCAP ? R.MARKETCAP / 1e9 : null;
     const o = { ...r, cap, pe: R.PRICE_TO_EARNINGS, pb: R.PRICE_TO_BOOK,
       // B198 (Khoa 24/12): ROE = P/B ÷ P/E (= EPS ÷ BVPS, cổ đông mẹ) để khớp với P/E, P/B; ROE gốc VNDirect lệch ở PAN, FRT, IDC, VGC. Thiếu/lỗ → dùng ROE gốc
-      roe: R.PRICE_TO_EARNINGS > 0 && R.PRICE_TO_BOOK > 0 ? R.PRICE_TO_BOOK / R.PRICE_TO_EARNINGS : R.ROAE_TR_AVG4Q, dy: R.DIVIDEND_YIELD, px: P[1], pxDate: P[2], ytd: P[0] && P[1] ? P[1] / P[0] - 1 : null };
+      // B199: ưu tiên ROE tính từ BCTC trên web (giống trang Chi tiết); thiếu số → P/B ÷ P/E → ROE gốc VNDirect
+      roe: r.roe4 ?? (R.PRICE_TO_EARNINGS > 0 && R.PRICE_TO_BOOK > 0 ? R.PRICE_TO_BOOK / R.PRICE_TO_EARNINGS : R.ROAE_TR_AVG4Q), dy: R.DIVIDEND_YIELD, px: P[1], pxDate: P[2], ytd: P[0] && P[1] ? P[1] / P[0] - 1 : null };
     if (r.q) { o.g = R.NET_PROFIT_QR_GRYOY ?? null; o.gr = R.NET_SALES_QR_GRYOY ?? null; o.base = Infinity; }
     o.ncCap = r.nc != null && cap ? r.nc / cap : null;
     return o;
@@ -123,7 +128,7 @@ export async function render(root) {
   clear.onclick = () => { on.clear(); q = ''; grp = ''; search.value = ''; sel.value = ''; pills.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); [sortK, sortD] = ['cap', -1]; draw(); };
   const count = h('div', { class: 'sc-count' }), tw = h('div', { class: 'card tbl-wrap sc-tbl' });
   box.replaceChildren(pills, notes, h('div', { class: 'sc-tools' }, search, sel, clear, count), tw,
-    h('p', { class: 'note' }, 'Nguồn: tiền ròng và tăng trưởng 4 quý tính từ BCTC (Vietcap) trên web; P/E, P/B, cổ tức, vốn hóa: VNDirect; ROE = P/B ÷ P/E (lợi nhuận 4 quý cổ đông mẹ ÷ vốn chủ); YTD so với giá đóng cửa phiên cuối năm trước. Chứng khoán (*) tạm dùng tăng trưởng quý gần nhất. Không phải khuyến nghị đầu tư.'));
+    h('p', { class: 'note' }, 'Nguồn: tiền ròng và tăng trưởng 4 quý tính từ BCTC (Vietcap) trên web; P/E, P/B, cổ tức, vốn hóa: VNDirect; ROE = LNST cổ đông mẹ 4 quý gần nhất ÷ VCSH cổ đông mẹ bình quân 4 mốc cuối quý (BCTC trên web, giống trang Chi tiết); YTD so với giá đóng cửa phiên cuối năm trước. Chứng khoán (*) tạm dùng tăng trưởng quý gần nhất. Không phải khuyến nghị đầu tư.'));
 
   function cell(r, k) {
     switch (k) {

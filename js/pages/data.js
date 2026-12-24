@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612242159';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612242159';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612242159';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612242159';
-import { navigate, setUrl, link } from '../router.js?v=202612242159';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612242159';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612242159';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612242230';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612242230';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612242230';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612242230';
+import { navigate, setUrl, link } from '../router.js?v=202612242230';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612242230';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612242230';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -154,7 +154,10 @@ function ttmSec(d, x) {
 function ttmXL(x) {
   if (!x || x.__ttm || !x.rows || !x.rows['7'] || !x.rows['30'] || !x.rows['75']) return; x.__ttm = true;
   const R = x.rows, roll = (n, den) => n.map((_, i) => { if (i < 3) return null; let a = 0, b = 0; for (let j = i - 3; j <= i; j++) { if (n[j] == null || den[j] == null) return null; a += n[j]; b += den[j]; } return b > 0 ? a / (b / 4) : null; });
-  [['10', '75'], ['11', '30']].forEach(([r, d]) => { if (!R[r]) return; Object.keys(R[r].v).forEach((c) => { const n = R['7'].v[c], den = R[d].v[c]; if (n && den) R[r].v[c] = roll(n, den); }); });
+  // B199 (Khoa 24/12): ROE chuẩn sách giáo khoa — LNST cổ đông mẹ (pm7) / VCSH cổ đông mẹ (pm30); thiếu thì dùng số hợp nhất như cũ. ROA giữ hợp nhất
+  const pm = (id, c) => (R[id] && R[id].v[c]) || null;
+  [['10', '75'], ['11', '30']].forEach(([r, d]) => { if (!R[r]) return; Object.keys(R[r].v).forEach((c) => { const par = r === '11' && pm('pm7', c) && pm('pm30', c);
+    const n = par ? pm('pm7', c) : R['7'].v[c], den = par ? pm('pm30', c) : R[d].v[c]; if (n && den) R[r].v[c] = roll(n, den); }); });
   (x.detail || []).forEach((c) => c.parts.forEach((p) => p.series.forEach((sr) => { if (String(sr.row) === '10' && sr.name === 'ROA') sr.name = 'ROA (4 quý)'; if (String(sr.row) === '11' && sr.name === 'ROE') sr.name = 'ROE (4 quý)'; })));
 }
 /* B176 (Khoa 22/12): Sản xuất — ROE/ROA trong file là LNST 1 quý × 4 / bình quân đầu–cuối quý; đổi sang 4 QUÝ GẦN NHẤT cho đồng bộ NH & CTCK:
@@ -163,7 +166,26 @@ function ttmProd(d) {
   if (!d || d.__ttm) return; d.__ttm = true;
   const S = d.series, NI = S['Lợi nhuận ròng'] || {}, E = S['VCSH'] || {}, TA = S['Tổng tài sản'] || {};
   const roll = (n, den) => n.map((_, i) => { if (i < 3) return null; let a = 0, b = 0; for (let j = i - 3; j <= i; j++) { if (n[j] == null || den[j] == null) return null; a += n[j]; b += den[j]; } return b > 0 ? a / (b / 4) : null; });
-  [['ROE', E], ['ROA', TA]].forEach(([k, den]) => { if (!S[k]) return; Object.keys(S[k]).forEach((c) => { if (NI[c] && den[c]) S[k][c] = roll(NI[c], den[c]); }); });
+  const PNI = S['LNST cổ đông mẹ'] || {}, PE = S['VCSH cổ đông mẹ'] || {}; // B199: ROE theo cổ đông mẹ (thiếu → hợp nhất)
+  [['ROE', E], ['ROA', TA]].forEach(([k, den]) => { if (!S[k]) return; Object.keys(S[k]).forEach((c) => { const par = k === 'ROE' && PNI[c] && PE[c];
+    const n = par ? PNI[c] : NI[c], dn = par ? PE[c] : den[c]; if (n && dn) S[k][c] = roll(n, dn); }); });
+}
+/* B199 (Khoa 24/12): Ngân hàng — ROE trong file Vietcap = LNST hợp nhất 4 quý / VCSH (gồm thiểu số) bình quân đầu–cuối kỳ.
+   Đổi sang chuẩn chung của web: LNST cổ đông mẹ 4 quý / VCSH công ty mẹ bình quân 4 mốc cuối quý (giống SX, BĐS, CTCK).
+   Thay cả D.series (Ngành, So sánh, xếp hạng) và dòng 12 / 13 của file biểu đồ (chart ROE trang Chi tiết). */
+function ttmBank(d, x) {
+  if (!d || d.__ttm) return; d.__ttm = true;
+  const S = d.series, NI = S['LNST cổ đông mẹ'], E = S['VCSH thuộc về công ty mẹ'], RO = S['ROE (%)'];
+  if (!NI || !E || !RO) return;
+  const roll = (n, e, i) => { if (i < 3) return null; let a = 0, b = 0; for (let j = i - 3; j <= i; j++) { if (n[j] == null || e[j] == null) return null; a += n[j]; b += e[j]; } return b > 0 ? a / (b / 4) : null; };
+  const R = {}; Object.keys(NI).forEach((c) => { if (E[c]) R[c] = d.quarters.map((_, i) => roll(NI[c], E[c], i)); });
+  Object.keys(R).forEach((c) => { RO[c] = R[c]; });
+  // toàn ngành = tổng LNST mẹ 4 quý / tổng VCSH mẹ bình quân (các NH đủ số)
+  const agg = d.quarters.map((_, i) => { let a = 0, b = 0, k = 0; Object.keys(R).forEach((c) => { if (R[c][i] == null) return; for (let j = i - 3; j <= i; j++) { a += NI[c][j]; b += E[c][j] / 4; } k++; }); return k && b > 0 ? a / b : null; });
+  if (RO.TB) RO.TB = agg;
+  if (x && x.rows) { const at = (q) => d.quarters.indexOf(q.replace('/', ' '));
+    if (x.rows['12']) Object.keys(x.rows['12'].v).forEach((c) => { if (R[c]) x.rows['12'].v[c] = x.quarters.map((q) => { const i = at(q); return i < 0 ? null : R[c][i]; }); });
+    if (x.rows['13'] && x.rows['13'].v['*']) x.rows['13'].v['*'] = x.quarters.map((q) => { const i = at(q); return i < 0 ? null : agg[i]; }); }
 }
 const ent = (code) => D.entities.find((e) => e.code === code) || { code, name: code, segment: '', focus: '' };
 const LB = () => new Set(SC.lowerBetter || []);
@@ -270,6 +292,7 @@ export async function render(root, { slug, tab, query }) {
   TBW.clear();
   if (sc.key === 'securities') ttmSec(D, XL); // B173: ROE/ROA quy năm theo 4 quý
   if (sc.key === 'production') ttmProd(D); // B176: Sản xuất cũng tính ROE/ROA 4 quý
+  if (sc.key === 'bank') ttmBank(D, XL); // B199: ROE ngân hàng theo cổ đông mẹ, 4 quý / bình quân 4 mốc
   if (sc.key === 'production') ttmXL(XL); // B178: chart Chi tiết "Hiệu quả sử dụng vốn" cũng 4 quý
   // thêm mốc thời gian theo phút để thấy ngay thay đổi từ trang quản trị (không bị bộ nhớ đệm giữ bản cũ)
   if (!CFG) CFG = await getJSON(`config/display.json?t=${Math.floor(Date.now() / 60000)}`).catch(() => ({}));

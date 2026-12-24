@@ -5,6 +5,7 @@ import fin
 import realestate as RE
 from production import chiso
 from update import production_code, same
+import parent  # B199: LNST / VCSH cổ đông mẹ cho ROE
 
 SECTOR_FILES = {
     'bank': ('data/sectors/bank_charts.json', 'data/sectors/bank.json', 'data/engine/bank_model.json'),
@@ -38,6 +39,7 @@ def run(jobs, load):
     ctx = {'bank_codes': J(SECTOR_FILES['bank'][2])['codes'], 'securities_codes': J(SECTOR_FILES['securities'][2])['codes'],
            'production_codes': J('data/sectors/production_charts.json')['codes'], 'realestate_codes': J('data/sectors/realestate_bctc.json')['codes']}
     fin_touched = {}
+    done = []  # B199: (mã, ngành, vc) cập nhật thành công
     for job in jobs:
         code = job['code'].upper(); sec = classify(code, ctx) or job.get('sector')
         if sec is None:
@@ -50,6 +52,7 @@ def run(jobs, load):
                 if code not in X['codes'] and not job.get('name'):
                     report.append({'code': code, 'status': 'new', 'msg': 'Cần tên đầy đủ của công ty'}); continue
                 st = production_code(pm, job['vc'], code, X, D, job.get('name'))
+                done.append((code, sec, job['vc']))
                 report.append({'code': code, 'sector': sec, 'status': 'ok', 'cells': st['cells'], 'changed': st['changed'],
                                'lastQuarter': st['lastQuarter'], 'new': code not in ctx[sec + '_codes']})
                 files['data/sectors/production_charts.json' if sec == 'production' else 'data/sectors/realestate_bctc.json'] = True
@@ -67,6 +70,7 @@ def run(jobs, load):
                 else:
                     st = fin.update_code(M, code, job['vc'])
                 fin_touched.setdefault(sec, []).append((code, st))
+                if sec == 'bank': done.append((code, sec, job['vc']))
                 files[SECTOR_FILES[sec][2]] = True
         except Exception as e:
             report.append({'code': code, 'sector': sec, 'status': 'error', 'msg': str(e)[:300]})
@@ -89,5 +93,6 @@ def run(jobs, load):
                         if x is None or y is None or not same(x, y): c += 1
             report.append({'code': code, 'sector': sec, 'status': 'ok', 'cells': n, 'changed': c,
                            'lastQuarter': J(chp)['quarters'][-1].replace('/', ' '), 'new': bool(st.get('new'))})
+    for p in parent.apply(J, done, set(files)): files[p] = True  # B199
     out = {p: json.dumps(cache[p], ensure_ascii=False, separators=(',', ':')) for p in files}
     return {'files': out, 'report': report}
