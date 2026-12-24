@@ -1,7 +1,7 @@
 // Trang quản trị TFin — soạn, đăng, sửa, xoá bài cho 2 mục Bài viết & Đầu tư.
 // Mỗi bài = 1 file Markdown content/<mục>/<slug>.md + 1 dòng trong content/<mục>/index.json.
 // Ảnh chèn vào bài được thu nhỏ trên máy rồi lưu vào content/<mục>/img/.
-import { $, el } from './lib/dom.js?v=202612232253';
+import { $, el } from './lib/dom.js?v=202612242120';
 
 const SECS = {
   'bai-viet': { dir: 'posts', title: 'Bài viết' },

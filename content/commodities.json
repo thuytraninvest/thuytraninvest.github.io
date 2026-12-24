@@ -127,7 +127,8 @@
         },
         {
           "code": "lua",
-          "name": "Lúa trong nước"
+          "name": "Lúa trong nước",
+          "unit": "đồng/kg"
         }
       ]
     },

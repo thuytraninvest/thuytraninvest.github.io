@@ -1,6 +1,6 @@
 // Vẽ biểu đồ theo định nghĩa lấy từ file Excel: cột / đường / vùng; cụm, chồng, chồng 100%; 2 trục khi khác đơn vị.
-import { fmt } from './format.js?v=202612232253';
-import { C, draw, charts, chartCard, axisOpts, xCat, legendItem } from './charts.js?v=202612232253';
+import { fmt } from './format.js?v=202612242120';
+import { C, draw, charts, chartCard, axisOpts, xCat, legendItem } from './charts.js?v=202612242120';
 
 // Bảng màu cố định (đủ cho 16 mã) — mã nào cũng giữ một màu
 export const PAL = [...C.s, '#5B6B82', '#D4A017', '#2E7D5B', '#B03A6F', '#6C8EBF', '#8C6D46', '#3B3F8F', '#7FA36B', '#C0504D', '#4BACC6'];

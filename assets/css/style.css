@@ -446,3 +446,15 @@ body.no-scroll { overflow: hidden; }
 /* 17/12: ô chọn chỉ số không tràn ngang trên điện thoại */
 .page-h select { max-width: 100%; min-width: 0; }
 @media (max-width: 760px) { .page-h select { width: 100%; } }
+/* B191 Bộ lọc */
+.sc-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.sc-pills .chip[aria-pressed="true"] { background: var(--accent, #37A76F); border-color: var(--accent, #37A76F); color: #fff; }
+.sc-notes { font-size: 13px; color: var(--text-secondary); display: grid; gap: 3px; margin-bottom: 10px; }
+.sc-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.sc-search, .sc-sel { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: inherit; font: inherit; }
+.sc-search { width: 120px; text-transform: uppercase; }
+.sc-count { margin-left: auto; font-weight: 600; color: var(--text-secondary); }
+.sc-tbl { max-height: 70vh; overflow: auto; }
+.sc-tbl th { position: sticky; top: 0; background: var(--surface-1); cursor: pointer; white-space: nowrap; }
+.sc-tbl th.on { color: var(--accent, #37A76F); }
+.sc-code { font-weight: 700; color: var(--accent); text-decoration: none; }
