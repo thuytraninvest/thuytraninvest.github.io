@@ -1,8 +1,8 @@
 // B191 (Khoa 24/12): Bộ lọc cổ phiếu — chỉ trong các mã đang có trên web (Ngân hàng, Chứng khoán, Bất động sản, Sản xuất).
 // Số BCTC (tiền ròng, tăng trưởng 4 quý) lấy từ dữ liệu Vietcap trên web; P/E, P/B, ROE, cổ tức, vốn hóa lấy từ VNDirect;
 // YTD = giá đóng cửa gần nhất so với phiên cuối năm trước. Số VNDirect + giá lưu trong trình duyệt tới mốc 15h kế tiếp.
-import { el, getJSON } from '../lib/dom.js?v=202612252241';
-import { SECTORS } from '../sectors/index.js?v=202612252241';
+import { el, getJSON } from '../lib/dom.js?v=202612252318';
+import { SECTORS } from '../sectors/index.js?v=202612252318';
 
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';

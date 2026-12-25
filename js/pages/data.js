@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612252241';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612252241';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612252241';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612252241';
-import { navigate, setUrl, link } from '../router.js?v=202612252241';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612252241';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612252241';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612252318';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612252318';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612252318';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612252318';
+import { navigate, setUrl, link } from '../router.js?v=202612252318';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612252318';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612252318';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -193,6 +193,35 @@ function ttmProd(d) {
 /* B199 (Khoa 24/12): Ngân hàng — ROE trong file Vietcap = LNST hợp nhất 4 quý / VCSH (gồm thiểu số) bình quân đầu–cuối kỳ.
    Đổi sang chuẩn chung của web: LNST cổ đông mẹ 4 quý / VCSH công ty mẹ bình quân 4 mốc cuối quý (giống SX, BĐS, CTCK).
    Thay cả D.series (Ngành, So sánh, xếp hạng) và dòng 12 / 13 của file biểu đồ (chart ROE trang Chi tiết). */
+/* B203 (Khoa 25/12/2026): NIM / YOEA / COF theo quý đổi sang 4 QUÝ GẦN NHẤT (cùng kiểu ROE/ROA, gần số báo chí lũy kế).
+   4 quý = bình quân có trọng số 4 tỷ lệ quý (×4) theo quy mô bình quân từng quý = tổng thu nhập/chi phí lãi 4 quý ÷ quy mô bình quân 4 quý.
+   NIM/YOEA: quy mô quý = 4 × NII / NIM; COF: tiền gửi KH + tiền gửi TCTD + GTCG + vay TCTD bình quân đầu–cuối quý (thiếu → trọng số đều).
+   Thay tại chỗ D.series + dòng Chi tiết 4/61/10 nên Tổng quan, So sánh, Xếp hạng, Chi tiết, Ngành dùng chung; số năm giữ nguyên. */
+function ttmBankRates(d, x) {
+  if (!d || d.__ttmR) return; d.__ttmR = true;
+  const S = d.series, NII = S['Thu nhập lãi thuần (NII)'], K = { nim: 'NIM (%)', yoea: 'YOEA (%)', cof: 'COF (%)' };
+  if (!NII || !S[K.nim]) return;
+  const XR = x && x.rows, XQ = (x && x.quarters) || [];
+  const fundW = (c) => { // quy mô nguồn vốn chịu lãi bình quân quý, theo chỉ số quý của d
+    if (!XR || !XR['67']) return d.quarters.map(() => null);
+    const vay = (S['Vay TCTD khác'] || {})[c] || [];
+    const F = d.quarters.map((q, i) => { const j = XQ.indexOf(q.replace(' ', '/')); if (j < 0) return null;
+      const a = ['67', '68', '69'].map((r) => ((XR[r] && XR[r].v[c]) || [])[j]); return a.some((v) => v == null) ? null : a[0] + a[1] + a[2] + (vay[i] || 0); });
+    return F.map((v, i) => (i && v != null && F[i - 1] != null ? (v + F[i - 1]) / 2 : null)); };
+  const roll = (r, w) => r.map((_, i) => { if (i < 3) return null; const js = [i - 3, i - 2, i - 1, i];
+    if (js.some((j) => r[j] == null)) return null; const ok = js.every((j) => w && w[j] > 0);
+    let a = 0, b = 0; js.forEach((j) => { const wt = ok ? w[j] : 1; a += r[j] * wt; b += wt; }); return a / b; });
+  const out = { nim: {}, yoea: {}, cof: {} };
+  Object.keys(S[K.nim]).forEach((c) => { if (c === 'TB') return;
+    const nim = S[K.nim][c] || [], nii = NII[c] || [];
+    const WI = nim.map((r, i) => (r && nii[i] != null ? (4 * nii[i]) / r : null));
+    out.nim[c] = roll(nim, WI); if (S[K.yoea] && S[K.yoea][c]) out.yoea[c] = roll(S[K.yoea][c], WI);
+    if (S[K.cof] && S[K.cof][c]) out.cof[c] = roll(S[K.cof][c], fundW(c)); });
+  Object.entries(out).forEach(([k, m]) => Object.entries(m).forEach(([c, a]) => { S[K[k]][c] = a; }));
+  if (XR) { const at = (q) => d.quarters.indexOf(q.replace('/', ' '));
+    [['4', 'nim'], ['61', 'yoea'], ['10', 'cof']].forEach(([r, k]) => { if (!XR[r]) return;
+      Object.keys(XR[r].v).forEach((c) => { if (out[k][c]) XR[r].v[c] = XQ.map((q) => { const i = at(q); return i < 0 ? null : out[k][c][i]; }); }); }); }
+}
 function ttmBank(d, x) {
   if (!d || d.__ttm) return; d.__ttm = true;
   const S = d.series, NI = S['LNST cổ đông mẹ'], E = S['VCSH thuộc về công ty mẹ'], RO = S['ROE (%)'];
@@ -210,7 +239,7 @@ function ttmBank(d, x) {
 const ent = (code) => D.entities.find((e) => e.code === code) || { code, name: code, segment: '', focus: '' };
 const LB = () => new Set(SC.lowerBetter || []);
 const unitOf = (n) => (SC.unitOverride || {})[n] || (D.meta[n] || {}).unit || (n.includes('%') ? '%' : 'tỷ');
-const short = (n) => ((SC && ((SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }) || (SC.key === 'production' && { ROE: 'ROE (4 quý)', ROA: 'ROA (4 quý)' }) || {})[n]) || RENAME[n] || n).replace(/ \(%\)$/, ''); // B173: CTCK ghi rõ 4 quý
+const short = (n) => ((SC && ((SC.key === 'securities' && { 'ROE (%)': 'ROE (4 quý)', 'ROA (%)': 'ROA (4 quý)' }) || (SC.key === 'production' && { ROE: 'ROE (4 quý)', ROA: 'ROA (4 quý)' }) || (SC.key === 'bank' && { 'NIM (%)': 'NIM (4 quý)', 'YOEA (%)': 'YOEA (4 quý)', 'COF (%)': 'COF (4 quý)' }) || {})[n]) || RENAME[n] || n).replace(/ \(%\)$/, ''); // B173: CTCK ghi rõ 4 quý
 // Ngân hàng: "TB ngành" của các tỷ lệ = bình quân có trọng số theo quy mô (giống tab Ngành), thay cho trung bình cộng trong file
 const TBW = new Map();
 function tbW(n, yearly) {
@@ -312,6 +341,7 @@ export async function render(root, { slug, tab, query }) {
   TBW.clear();
   if (sc.key === 'securities') ttmSec(D, XL); // B173: ROE/ROA quy năm theo 4 quý
   if (sc.key === 'production') ttmProd(D); // B176: Sản xuất cũng tính ROE/ROA 4 quý
+  if (sc.key === 'bank') ttmBankRates(D, XL); // B203: NIM/YOEA/COF 4 quý
   if (sc.key === 'bank') ttmBank(D, XL); // B199: ROE ngân hàng theo cổ đông mẹ, 4 quý / bình quân 4 mốc
   if (sc.key === 'production') ttmXL(XL); // B178: chart Chi tiết "Hiệu quả sử dụng vốn" cũng 4 quý
   // thêm mốc thời gian theo phút để thấy ngay thay đổi từ trang quản trị (không bị bộ nhớ đệm giữ bản cũ)
@@ -693,8 +723,8 @@ function renderNganh() {
       const avg = (a) => a.map((v, i) => (i && v != null && a[i - 1] != null ? (v + a[i - 1]) / 2 : null));
       const ttm = (r, w) => r.map((_, i) => { if (i < 3) return null; let n = 0, d = 0; for (let j = i - 3; j <= i; j++) { if (r[j] == null || !w[j]) return null; n += r[j] * w[j]; d += w[j]; } return n / d; });
       const WI = avg(bp.series[0].data), WF = avg(bp.series[1].data);
-      lp.series = lp.series.flatMap((x) => { const w = /COF/.test(x.name) ? WF : WI; return [{ ...x, name: x.name + ' (theo quý)' }, { ...x, name: x.name + ' 4 quý gần nhất', data: ttm(x.data, w), faint: true, toggle: true, defHidden: true }]; });
-      c.sub = 'tỷ lệ theo quý, quy ra năm (×4) · đường mờ: 4 quý gần nhất (mặc định ẩn, bấm chú thích để hiện)';
+      void ttm; void WI; void WF; // B203: số đã là 4 quý gần nhất (ttmBankRates) → bỏ đường mờ
+      c.sub = 'tỷ lệ 4 quý gần nhất · bình quân có trọng số theo quy mô';
     }
   }
   // B93 (Khoa 18/12): LDR 2 đường — LDR của web (cho vay / tiền gửi KH + TCTD + GTCG) và LDR thô báo chí hay dùng (cho vay / tiền gửi KH)
@@ -1614,7 +1644,7 @@ function renderDetailXL(code) {
     const parts2 = withScale(c.key, parts, rv, dS); parts.splice(0, parts.length, ...parts2);
     if (!yr && SC.key === 'bank') ttmDetail(c.key, parts, code, k);
     growLines(c, parts, code, yr, k);
-    if (!yr && SC.key === 'bank' && ['NIM', 'COF', 'Biên lãi ròng'].includes(c.key)) { // B94: thêm đường mờ 4 quý gần nhất cho NIM / YOEA / COF
+    if (false && !yr && SC.key === 'bank' && ['NIM', 'COF', 'Biên lãi ròng'].includes(c.key)) { // B203: tắt — số chính đã là 4 quý // B94: thêm đường mờ 4 quý gần nhất cho NIM / YOEA / COF
       const lp = parts.find((p) => p.kind === 'line'), T4 = rate4q(code, k);
       if (lp && T4) lp.series = lp.series.flatMap((x) => { const key = /NIM/.test(x.name) ? 'nim' : /YOEA/.test(x.name) ? 'yoea' : /COF/.test(x.name) ? 'cof' : null;
         return x.tb || !key ? [x] : [{ ...x, name: x.name + ' (theo quý)' }, { ...x, name: x.name + ' 4 quý gần nhất', data: T4[key], faint: true, toggle: true, defHidden: c.key === 'Biên lãi ròng' }]; }); // chart gộp 3 chỉ số: đường 4 quý mặc định ẩn cho đỡ rối
