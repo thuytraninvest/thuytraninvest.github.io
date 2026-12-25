@@ -1,6 +1,6 @@
 // CHART: biểu đồ giá cổ phiếu (nến + MA + RSI/MACD + P/E, P/B) và thông tin mã.
 // Giá & P/E, P/B: VNDirect (gọi thẳng từ trình duyệt). Khuyến nghị CTCK: Simplize. Thư viện vẽ: TradingView Lightweight Charts (vendor/).
-import { el } from '../lib/dom.js?v=202612252143';
+import { el } from '../lib/dom.js?v=202612252159';
 
 const PRICE = 'https://dchart-api.vndirect.com.vn/dchart/history';
 const FINFO = 'https://api-finfo.vndirect.com.vn/v4';

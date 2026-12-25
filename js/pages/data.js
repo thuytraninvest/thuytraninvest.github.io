@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612252143';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612252143';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612252143';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612252143';
-import { navigate, setUrl, link } from '../router.js?v=202612252143';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612252143';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612252143';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612252159';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612252159';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612252159';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612252159';
+import { navigate, setUrl, link } from '../router.js?v=202612252159';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612252159';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612252159';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -1048,16 +1048,18 @@ function renderXepHang() {
     if (tbv != null && !SC.noTB) parts.push({ kind: 'line', series: [{ name: 'TB ngành', data: cats.map(() => tbv), unit: c.unit, tb: true }] });
     const pbOn = !yr && am.length && ((SC.key === 'securities' && c0.key === 'ROE (%)' && D.series.BVPS) || (SC.key === 'bank' && c0.key === 'Tỷ suất sinh lời trên VCSH' && D.series['VCSH thuộc về công ty mẹ'] && D.series['Số lượng cổ phiếu lưu hành'])); // B136: thêm ngân hàng (BVPS = VCSH công ty mẹ / số CP lưu hành) // B135 (Khoa 19/12): ROE kèm chấm P/B (giá hiện tại / BVPS quý gần nhất)
     const spec = { title: mm ? mm.title : pbOn ? 'ROE & P/B' : withAbbr(nm(c.title)), labels: cats, parts, allLabels: true,
-      sub: am.length ? `cột: ${am.map((a) => a.key.replace(' (tỷ đồng)', '')).join(' + ')} (tỷ đồng, trục trái) · chấm: ${[c, ...mg].map((o) => short(nm(o.sub)).replace('ĐANG CHO VAY', 'đang cho vay')).join(', ')} (trục phải) · xếp theo ${mg.length ? short(nm(c.sub)) : 'chấm'}${pbOn ? ' · chấm xanh: P/B = vốn hóa hiện tại / VCSH cổ đông mẹ ' + lastQ() + ' (trục phải ngoài cùng, lần)' : ''}` : undefined };
+      sub: am.length ? `cột: ${am.map((a) => a.key.replace(' (tỷ đồng)', '')).join(' + ')} (tỷ đồng, trục trái) · chấm: ${[c, ...mg].map((o) => short(nm(o.sub)).replace('ĐANG CHO VAY', 'đang cho vay')).join(', ')} (trục phải) · xếp theo ${mg.length ? short(nm(c.sub)) : 'chấm'}${pbOn ? ' · chấm xanh: P/B = vốn hóa hiện tại / (VCSH cổ đông mẹ ' + lastQ() + ' + tiền chào bán sau quý)' + ' (trục phải ngoài cùng, lần)' : ''}` : undefined };
     xlDraw(grid, 'rk-' + i, spec);
     if (pbOn) (async () => {
       const lastV = (a) => { if (!a) return null; for (let j = a.length - 1; j >= 0; j--) if (a[j] != null) return a[j]; return null; };
-      /* B201 (Khoa 25/12): P/B = vốn hóa hiện tại / VCSH cổ đông mẹ quý gần nhất = giá × SỐ CP HIỆN TẠI (VNDirect) / VCSH mẹ.
-         Trước dùng số CP cuối quý trong BCTC → mã vừa chia cổ tức cổ phiếu / phát hành thêm (TCB, MSB, VPB, HDB…) bị P/B thấp sai. */
+      /* B201c (Khoa 25/12): P/B = giá hiện tại × số CP lưu hành hiện tại / (VCSH cổ đông mẹ quý gần nhất + tiền thu từ đợt chào bán CHƯA vào VCSH quý đó).
+         Số CP hiện tại, số CP cuối quý, đợt phát hành (giá, số lượng, ngày niêm yết): VNDirect. Đợt chào bán có giá > 0, chưa niêm yết trước ngày cuối quý,
+         và phần CP đó đã nằm trong số CP hiện tại → cộng tiền vào VCSH (vd. MSB 936 triệu CP × 10.000đ). Chia thưởng / cổ tức cổ phiếu: không cộng tiền. */
       const eqk = SC.key === 'bank' ? 'VCSH thuộc về công ty mẹ' : Object.keys(D.series).find((x) => /^VCSH thuộc về cổ đông công ty mẹ/.test(x));
       const shQ = (k) => (SC.key === 'bank' ? lastV((D.series['Số lượng cổ phiếu lưu hành'] || {})[k]) : ((v, b) => (v != null && b > 0 ? v * 1e9 / b : null))(lastV((D.series[eqk] || {})[k]), lastV((D.series.BVPS || {})[k])));
-      const [px, sh] = await Promise.all([Promise.all(cats.map((k) => closePx(k))), Promise.all(cats.map((k) => sharesNow(k)))]);
-      const pb = cats.map((k, j) => { const e = lastV((D.series[eqk] || {})[k]), n = sh[j] || shQ(k); return px[j] && e > 0 && n > 0 ? (px[j] * n) / (e * 1e9) : null; });
+      const qe = ((q) => { const m = /Q([1-4])[ /](\d{4})/.exec(q || ''); return m ? `${m[2]}-${['03-31', '06-30', '09-30', '12-31'][m[1] - 1]}` : null; })(D.quarters[D.quarters.length - 1]);
+      const [px, qa] = await Promise.all([Promise.all(cats.map((k) => closePx(k))), Promise.all(cats.map((k) => pbInputs(k, qe)))]);
+      const pb = cats.map((k, j) => { const e = lastV((D.series[eqk] || {})[k]), a = qa[j] || {}, n = a.n || shQ(k); return px[j] && e > 0 && n > 0 ? px[j] * n / (e * 1e9 + (a.cash || 0)) : null; });
       if (!pb.some((x) => x != null)) return;
       const cv = document.getElementById('rk-' + i), card = cv && cv.closest('.card'); if (!card) return;
       const tmp = document.createElement('div'); card.replaceWith(tmp);
@@ -1362,17 +1364,30 @@ function bankDetailExtras(code, yr, k) {
 let PORT = null; const PRICE_NOW = {};
 // B170 (Khoa 21/12): chỉ dùng giá ĐÓNG CỬA phiên đã kết thúc (trước 15h giờ VN bỏ nến đang chạy của hôm nay);
 // lưu trong trình duyệt tới mốc 15h kế tiếp → mở lại trang không phải tải giá lần nữa
-// B201: số cổ phiếu đang lưu hành hiện tại (VNDirect, mã 51004) — cập nhật sau chia cổ tức cổ phiếu / phát hành thêm; lưu tới 15h kế tiếp
-const SHARES_NOW = {};
-async function sharesNow(k) {
-  if (SHARES_NOW[k] !== undefined) return SHARES_NOW[k];
-  const vn = new Date(Date.now() + 7 * 3600e3), h = vn.getUTCHours(), key = 'tti-sh:' + k;
+// B201c: đầu vào P/B — số CP hiện tại, số CP cuối quý, tiền chào bán chưa vào VCSH quý (VNDirect); lưu tới 15h kế tiếp
+const PBIN = {};
+async function pbInputs(k, qe) {
+  const id = k + '@' + qe; if (!qe) return null; if (PBIN[id] !== undefined) return PBIN[id];
+  const vn = new Date(Date.now() + 7 * 3600e3), h = vn.getUTCHours(), key = 'tti-pb:' + id;
   const cut = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate(), 15 - 7) + (h >= 15 ? 86400e3 : 0);
-  try { const o = JSON.parse(localStorage.getItem(key) || 'null'); if (o && o.until > Date.now()) return (SHARES_NOW[k] = o.v); } catch (e) { /* không có bộ nhớ trình duyệt */ }
-  try { const j = await getJSON(`https://api-finfo.vndirect.com.vn/v4/ratios?q=code:${k}~itemCode:51004&sort=reportDate:desc&size=1&fields=reportDate,value`);
-    const v = j.data && j.data[0] && +j.data[0].value; SHARES_NOW[k] = v > 0 ? v : null;
-    try { if (SHARES_NOW[k]) localStorage.setItem(key, JSON.stringify({ v: SHARES_NOW[k], until: cut })); } catch (e) { /* bỏ qua */ } } catch (e) { SHARES_NOW[k] = null; }
-  return SHARES_NOW[k];
+  try { const o = JSON.parse(localStorage.getItem(key) || 'null'); if (o && o.until > Date.now()) return (PBIN[id] = o.v); } catch (e) { /* không có bộ nhớ trình duyệt */ }
+  const F = 'https://api-finfo.vndirect.com.vn/v4/', from = new Date(Date.parse(qe) - 183 * 86400e3).toISOString().slice(0, 10);
+  try {
+    const [a, b, c] = await Promise.all([getJSON(`${F}ratios?q=code:${k}~itemCode:51004&sort=reportDate:desc&size=1&fields=reportDate,value`),
+      getJSON(`${F}ratios?q=code:${k}~itemCode:51004~reportDate:${qe}&size=1&fields=reportDate,value`),
+      getJSON(`${F}events?q=code:${k}~effectiveDate:gte:${from}~locale:VN&size=80`)]);
+    const n = +(a.data && a.data[0] && a.data[0].value) || null, nq = +(b.data && b.data[0] && b.data[0].value) || null;
+    let room = n && nq ? Math.max(0, n - nq) : 0, cash = 0;
+    const E = c.data || [], lst = E.filter((x) => x.type === 'LISTED' && +x.numberOfShares > 0);
+    E.filter((x) => x.type === 'ISSUE' && +x.price > 0 && +x.numberOfShares > 0).sort((x, y) => (x.effectiveDate < y.effectiveDate ? 1 : -1)).forEach((x) => {
+      const N = +x.numberOfShares, L = lst.filter((l) => +l.numberOfShares >= N * 0.85 && +l.numberOfShares <= N * 1.02 && l.effectiveDate >= x.effectiveDate).sort((p, q) => (p.effectiveDate < q.effectiveDate ? -1 : 1))[0];
+      if (L && L.effectiveDate <= qe) return; // đã niêm yết trước cuối quý → tiền đã vào VCSH
+      const m = Math.min(L ? +L.numberOfShares : N, room); if (m <= 0) return; room -= m; cash += m * +x.price;
+    });
+    PBIN[id] = n ? { n, cash } : null;
+    try { if (PBIN[id]) localStorage.setItem(key, JSON.stringify({ v: PBIN[id], until: cut })); } catch (e) { /* bỏ qua */ }
+  } catch (e) { PBIN[id] = null; }
+  return PBIN[id];
 }
 async function closePx(k) {
   if (PRICE_NOW[k] !== undefined) return PRICE_NOW[k];
