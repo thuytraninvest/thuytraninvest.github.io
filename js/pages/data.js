@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612252159';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612252159';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612252159';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612252159';
-import { navigate, setUrl, link } from '../router.js?v=202612252159';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612252159';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612252159';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612252241';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612252241';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612252241';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612252241';
+import { navigate, setUrl, link } from '../router.js?v=202612252241';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612252241';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612252241';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -110,12 +110,32 @@ const TEMPLATE = `
 
 /* ---------- truy xuất dữ liệu ---------- */
 export async function loadSector(key) {
-  if (!cache[key]) { cache[key] = await getJSON(`data/sectors/${key}.json`); if (key === 'securities') fixFunding(cache[key]); }
+  if (!cache[key]) { cache[key] = await getJSON(`data/sectors/${key}.json`); if (key === 'securities') fixFunding(cache[key]); fixGrowth(cache[key], key); }
   return cache[key];
+}
+/* B202 (Khoa 25/12/2026): tăng trưởng YoY khi kỳ gốc LỖ hoặc = 0 → bỏ số (cùng chuẩn B189), tránh % sai dấu/vô nghĩa
+   (vd NVB, PCB, SGB, ABB, VDS, ORS). Kỳ gốc: cùng quý năm trước (series), năm trước (seriesY). CTCK dùng dấu biên LN (doanh thu luôn > 0). */
+const GROWTH_BASE = {
+  bank: { 'Tăng trưởng NII YoY (%)': 'Thu nhập lãi thuần (NII)', 'Tăng trưởng NonII YoY (%)': 'Thu nhập ngoài lãi (NonII)',
+    'Tăng trưởng TOI YoY (%)': 'Tổng thu nhập hoạt động (TOI)', 'Tăng trưởng LNTT YoY (%)': 'Lợi nhuận trước thuế (PBT)' },
+  securities: { 'Tăng trưởng LNTT YoY (%)': 'Biên LNTT (%)', 'Tăng trưởng LNST YoY (%)': 'Biên LNST (%)' },
+  production: { 'Tăng trưởng doanh thu YoY': 'Doanh thu thuần', 'Tăng trưởng LNG YoY': 'Lợi nhuận gộp', 'Tăng trưởng LNST YoY': 'Lợi nhuận ròng' } };
+function fixGrowth(d, key) {
+  const M = GROWTH_BASE[key]; if (!M || !d) return;
+  [['series', 4], ['seriesY', 1]].forEach(([part, lag]) => {
+    const S = d[part]; if (!S) return;
+    Object.entries(M).forEach(([g, b]) => {
+      if (!S[g] || !S[b]) return;
+      Object.keys(S[g]).forEach((c) => { const base = S[b][c] || [];
+        S[g][c] = (S[g][c] || []).map((v, i) => { const x = base[i - lag]; return v != null && x != null && x <= 0 ? null : v; }); });
+    });
+  });
 }
 /* CTCK: Funding cost trong file là số âm theo quý → hiển thị số dương quy năm, = Margin rate − Margin spread
    (khớp chart tab Ngành); số năm = bình quân 4 quý của năm. */
 function fixFunding(d) {
+  /* B202 (25/12/2026): file đã lưu Funding cost dương, quy năm (= |chi phí lãi vay| × 4 / nợ vay) và Margin spread = Margin rate − Funding cost → không tính lại */
+  return;
   const S = d.series || {}, mr = S['Margin rate (%)'], sp = S['Margin spread (%)'], F = 'Funding cost (%)';
   if (!mr || !sp || !S[F]) return;
   const nf = {};

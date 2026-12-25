@@ -128,10 +128,10 @@
         },
         {
           "code": "cpi",
-          "name": "CPI",
+          "name": "CPI bình quân lũy kế",
           "pct": true,
           "series": [
-            "Lạm phát CPI (so cùng kỳ)"
+            "CPI bình quân lũy kế (so cùng kỳ)"
           ]
         },
         {
