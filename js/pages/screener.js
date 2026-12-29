@@ -1,8 +1,8 @@
 // B191 (Khoa 24/12): Bộ lọc cổ phiếu — chỉ trong các mã đang có trên web (Ngân hàng, Chứng khoán, Bất động sản, Sản xuất).
 // Số BCTC (tiền ròng, tăng trưởng 4 quý) lấy từ dữ liệu Vietcap trên web; P/E, P/B, ROE, cổ tức, vốn hóa lấy từ VNDirect;
 // YTD = giá đóng cửa gần nhất so với phiên cuối năm trước. Số VNDirect + giá lưu trong trình duyệt tới mốc 15h kế tiếp.
-import { el, getJSON } from '../lib/dom.js?v=202612252318';
-import { SECTORS } from '../sectors/index.js?v=202612252318';
+import { el, getJSON } from '../lib/dom.js?v=202612292109';
+import { SECTORS } from '../sectors/index.js?v=202612292109';
 
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
@@ -42,28 +42,22 @@ async function vndData(codes) {
   const key = 'tti-scr2:' + codes.length; // B196: đổi khóa để bỏ bộ nhớ cũ (YTD tính sai theo giá chưa điều chỉnh)
   try { const o = JSON.parse(localStorage.getItem(key) || 'null'); if (o && o.until > Date.now()) return o; } catch (e) { /* không có bộ nhớ trình duyệt */ }
   const R = {}, P = {};
-  for (let i = 0; i < codes.length; i += 40) {
-    const w = codes.slice(i, i + 40).join(',');
-    const j = await getJSON(`${FF}ratios/latest?order=reportDate&filter=ratioCode:${RATIOS}&where=code:${w}&size=400`);
-    (j.data || []).forEach((x) => { const v = +x.value; if (x.code && isFinite(v)) (R[x.code] = R[x.code] || {})[x.ratioCode] = v; });
-  }
-  // giá: phiên cuối năm trước + phiên gần nhất (bỏ nến đang chạy của hôm nay nếu chưa tới 15h)
+  // B206 (Khoa 29/12): trước đây gọi VNDirect ~280 lần (2 lần/mã, nối 12 đợt) + 4 lần chỉ số nối nhau → 25–60 giây.
+  // Nay gộp 40 mã/lần và gọi song song tất cả: 4 lần chỉ số + 8 lần giá ≈ 1–4 giây.
   const vn = new Date(Date.now() + 7 * 3600e3), y = vn.getUTCFullYear(), today = vn.toISOString().slice(0, 10), h0 = vn.getUTCHours();
   const recent = new Date(Date.now() - 12 * 86400e3).toISOString().slice(0, 10);
-  for (let i = 0; i < codes.length; i += 12) {
-    await Promise.all(codes.slice(i, i + 12).map(async (c) => {
-      try {
-        const [a, b] = await Promise.all([
-          getJSON(`${FF}stock_prices?q=code:${c}~date:gte:${y - 1}-12-20~date:lte:${y - 1}-12-31&sort=date:asc&size=20`),
-          getJSON(`${FF}stock_prices?q=code:${c}~date:gte:${recent}&sort=date:asc&size=20`),
-        ]);
-        let d = b.data || []; if (h0 < 15) d = d.filter((x) => x.date !== today);
-        const y0 = (a.data || []).at(-1), l = d.at(-1);
-        // B196 (Khoa 24/12): YTD dùng giá ĐÃ ĐIỀU CHỈNH cổ tức/chia tách (adClose) của phiên cuối năm trước — giá thường làm YTD thấp sai ở 123/142 mã
-        P[c] = [y0 ? (y0.adClose || y0.close) : null, l ? l.close : null, l ? l.date : null];
-      } catch (e) { P[c] = [null, null, null]; }
-    }));
-  }
+  const groups = []; for (let i = 0; i < codes.length; i += 40) groups.push(codes.slice(i, i + 40));
+  const Y0 = {}, L = {};
+  await Promise.all(groups.flatMap((g) => {
+    const w = g.join(',');
+    return [
+      getJSON(`${FF}ratios/latest?order=reportDate&filter=ratioCode:${RATIOS}&where=code:${w}&size=400`).then((j) => (j.data || []).forEach((x) => { const v = +x.value; if (x.code && isFinite(v)) (R[x.code] = R[x.code] || {})[x.ratioCode] = v; })).catch(() => {}),
+      // giá phiên cuối năm trước (adClose: đã điều chỉnh cổ tức/chia tách — B196) và phiên gần nhất (bỏ nến đang chạy hôm nay nếu chưa tới 15h)
+      getJSON(`${FF}stock_prices?q=code:${w}~date:gte:${y - 1}-12-20~date:lte:${y - 1}-12-31&sort=date:asc&size=2000`).then((j) => (j.data || []).forEach((x) => { Y0[x.code] = x; })).catch(() => {}),
+      getJSON(`${FF}stock_prices?q=code:${w}~date:gte:${recent}&sort=date:asc&size=2000`).then((j) => (j.data || []).forEach((x) => { if (h0 >= 15 || x.date !== today) L[x.code] = x; })).catch(() => {}),
+    ];
+  }));
+  codes.forEach((c) => { const y0 = Y0[c], l = L[c]; P[c] = [y0 ? (y0.adClose || y0.close) : null, l ? l.close : null, l ? l.date : null]; });
   const o = { R, P, until: untilCut() };
   try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) { /* bỏ qua */ }
   return o;

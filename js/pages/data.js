@@ -1,11 +1,11 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612252318';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612252318';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612252318';
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612252318';
-import { navigate, setUrl, link } from '../router.js?v=202612252318';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612252318';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202612252318';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202612292109';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202612292109';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202612292109';
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202612292109';
+import { navigate, setUrl, link } from '../router.js?v=202612292109';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202612292109';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202612292109';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -197,6 +197,24 @@ function ttmProd(d) {
    4 quý = bình quân có trọng số 4 tỷ lệ quý (×4) theo quy mô bình quân từng quý = tổng thu nhập/chi phí lãi 4 quý ÷ quy mô bình quân 4 quý.
    NIM/YOEA: quy mô quý = 4 × NII / NIM; COF: tiền gửi KH + tiền gửi TCTD + GTCG + vay TCTD bình quân đầu–cuối quý (thiếu → trọng số đều).
    Thay tại chỗ D.series + dòng Chi tiết 4/61/10 nên Tổng quan, So sánh, Xếp hạng, Chi tiết, Ngành dùng chung; số năm giữ nguyên. */
+/* B205 (Khoa 29/12/2026): đưa 2 số tuyệt đối có sẵn trong file Chi tiết vào tab So sánh để so nhiều NH theo quý/năm:
+   Dư nợ nhóm 2 (dòng 129) và Chi phí trích lập dự phòng (dòng 54, đổi dấu thành số dương). Đặt ngay sau 'Nợ nhóm 2 (%)'. */
+const BANK_ABS = [['Dư nợ nhóm 2', '129', 1], ['Chi phí trích lập dự phòng', '54', -1]];
+function addBankAbs(d, x) {
+  if (!d || !x || !x.rows || d.__abs) return; d.__abs = true;
+  const XQ = x.quarters || [], XY = (x.years || []).map(String), cat = (d.categories || []).find((c) => c.items.includes('Nợ nhóm 2 (%)'));
+  BANK_ABS.forEach(([name, r, sg]) => { const R = x.rows[r]; if (!R || !R.v) return;
+    const f = (v) => (v == null ? null : sg * v);
+    d.series[name] = {}; d.seriesY = d.seriesY || {}; d.seriesY[name] = {};
+    Object.keys(R.v).forEach((c) => {
+      d.series[name][c] = d.quarters.map((q) => { const j = XQ.indexOf(q.replace(' ', '/')); return j < 0 ? null : f(R.v[c][j]); });
+      if (R.y && R.y[c]) d.seriesY[name][c] = (d.years || []).map((y) => { const j = XY.indexOf(String(y)); return j < 0 ? null : f(R.y[c][j]); }); });
+    const avg = (S, n) => Array.from({ length: n }, (_, i) => { const v = Object.values(S).map((a) => a[i]).filter((x) => x != null); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; });
+    d.series[name].TB = avg(d.series[name], d.quarters.length); d.seriesY[name].TB = avg(d.seriesY[name], (d.years || []).length); // TB ngành = bình quân 1 NH, như các số tuyệt đối khác
+    d.meta = d.meta || {}; d.meta[name] = { ...(d.meta[name] || {}), unit: 'tỷ' };
+    if (cat && !cat.items.includes(name)) { const i = cat.items.indexOf('Nợ nhóm 2 (%)'); cat.items.splice(i + 1 + BANK_ABS.findIndex((b) => b[0] === name), 0, name); }
+  });
+}
 function ttmBankRates(d, x) {
   if (!d || d.__ttmR) return; d.__ttmR = true;
   const S = d.series, NII = S['Thu nhập lãi thuần (NII)'], K = { nim: 'NIM (%)', yoea: 'YOEA (%)', cof: 'COF (%)' };
@@ -342,6 +360,7 @@ export async function render(root, { slug, tab, query }) {
   if (sc.key === 'securities') ttmSec(D, XL); // B173: ROE/ROA quy năm theo 4 quý
   if (sc.key === 'production') ttmProd(D); // B176: Sản xuất cũng tính ROE/ROA 4 quý
   if (sc.key === 'bank') ttmBankRates(D, XL); // B203: NIM/YOEA/COF 4 quý
+  if (sc.key === 'bank') addBankAbs(D, XL); // B205: số tuyệt đối nhóm 2, trích lập cho So sánh
   if (sc.key === 'bank') ttmBank(D, XL); // B199: ROE ngân hàng theo cổ đông mẹ, 4 quý / bình quân 4 mốc
   if (sc.key === 'production') ttmXL(XL); // B178: chart Chi tiết "Hiệu quả sử dụng vốn" cũng 4 quý
   // thêm mốc thời gian theo phút để thấy ngay thay đổi từ trang quản trị (không bị bộ nhớ đệm giữ bản cũ)
