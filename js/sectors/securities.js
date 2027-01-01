@@ -1,7 +1,7 @@
 // Cấu hình ngành Chứng khoán
-import { el, tableCard } from '../lib/dom.js?v=202701011411';
-import { fmt, nf0, nf2, qLabel } from '../lib/format.js?v=202701011411';
-import { C, draw, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011411';
+import { el, tableCard } from '../lib/dom.js?v=202701011424';
+import { fmt, nf0, nf2, qLabel } from '../lib/format.js?v=202701011424';
+import { C, draw, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011424';
 
 export default {
   slug: 'chung-khoan', key: 'securities', label: 'Chứng khoán', title: 'Toàn cảnh ngành Chứng khoán', ent: 'công ty chứng khoán',

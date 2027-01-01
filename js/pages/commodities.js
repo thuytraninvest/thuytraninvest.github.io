@@ -1,10 +1,21 @@
 // HÀNG HÓA: giá lấy trực tiếp từ WiChart mỗi lần mở trang; danh sách mặt hàng ở content/commodities.json
-import { el, getJSON } from '../lib/dom.js?v=202701011411';
-import { C, draw, chartCard, lineDs, xCat, legendItem, dropCharts, brushZoom } from '../lib/charts.js?v=202701011411';
-import { PAL } from '../lib/xlchart.js?v=202701011411';
+import { el, getJSON } from '../lib/dom.js?v=202701011424';
+import { C, draw, chartCard, lineDs, xCat, legendItem, dropCharts, brushZoom } from '../lib/charts.js?v=202701011424';
+import { PAL } from '../lib/xlchart.js?v=202701011424';
 
 const API = 'https://api.wichart.vn/vietnambiz/vi-mo?key=hanghoa&name=';
 const cache = {}; // giữ dữ liệu trong phiên, chuyển trang không tải lại
+
+// B208 (Khoa 01/01/2027): nguồn lỗi/chặn → dùng số liệu gốc đã lưu trong repo (data/snapshot/FILE.json), ghi rõ "bản lưu ngày …"
+const SNAP = {};
+function rawOf(url, file, code) {
+  return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((err) => {
+    SNAP[file] = SNAP[file] || getJSON(`data/snapshot/${file}.json`);
+    return SNAP[file].then((s) => { const it = s.items && s.items[code]; if (!it) throw err;
+      const d = new Date(s.savedAt), up = `bản lưu ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} (nguồn đang lỗi)`;
+      return { ...it.raw, timeUpdate: up, __snap: up }; });
+  });
+}
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => e.append(k)); return e; };
 const nfd = (d) => new Intl.NumberFormat('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
 const num = (v) => (v == null ? '–' : nfd(Math.abs(v) < 100 ? 2 : 0).format(v));
@@ -14,14 +25,14 @@ const RANGES = [['3T', 92], ['6T', 183], ['1N', 366], ['Tất cả', 1e9]];
 const INV = 'https://api.investing.com/api/financialdata/'; // mặt hàng có "inv": giá đóng cửa ngày từ Investing (vd. Baltic Dry Index)
 async function load(item) {
   if (!cache[item.code] && item.inv) {
-    cache[item.code] = fetch(`${INV}${item.inv}/historical/chart/?period=MAX&interval=P1D&pointscount=120`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    cache[item.code] = rawOf(`${INV}${item.inv}/historical/chart/?period=MAX&interval=P1D&pointscount=120`, 'hang_hoa', item.code)
       .then((j) => {
         const data = (j.data || []).filter((p) => p[4] != null).map((p) => [p[0], p[4]]).sort((a, b) => a[0] - b[0]);
-        return { title: item.name, updated: data.length ? dmy(data[data.length - 1][0]) : '', series: data.length ? [{ name: item.name, unit: item.unit || '', data }] : [] };
+        return { title: item.name, updated: j.__snap || (data.length ? dmy(data[data.length - 1][0]) : ''), series: data.length ? [{ name: item.name, unit: item.unit || '', data }] : [] };
       });
   }
   if (!cache[item.code]) {
-    cache[item.code] = fetch(API + item.code).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => {
+    cache[item.code] = rawOf(API + item.code, 'hang_hoa', item.code).then((j) => {
       const c = j.chart || {};
       const series = (c.series || []).map((s, i) => ({
         name: (item.series && item.series[i]) || s.name,

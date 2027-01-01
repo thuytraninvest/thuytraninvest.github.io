@@ -1,16 +1,16 @@
 // Điểm khởi động: khai báo các trang và dựng menu chính
-import { $, el } from './lib/dom.js?v=202701011411';
-import { route, fallback, afterChange, resolve, navigate } from './router.js?v=202701011411';
-import { SECTORS, sectorBySlug } from './sectors/index.js?v=202701011411';
-import * as home from './pages/home.js?v=202701011411';
-import * as data from './pages/data.js?v=202701011411';
-import * as content from './pages/content.js?v=202701011411';
-import * as kafi from './pages/kafi.js?v=202701011411';
-import * as macro from './pages/macro.js?v=202701011411';
-import * as commodities from './pages/commodities.js?v=202701011411';
-import * as chartPage from './pages/chart.js?v=202701011411';
-import * as screener from './pages/screener.js?v=202701011411';
-import { dropCharts } from './lib/charts.js?v=202701011411';
+import { $, el } from './lib/dom.js?v=202701011424';
+import { route, fallback, afterChange, resolve, navigate } from './router.js?v=202701011424';
+import { SECTORS, sectorBySlug } from './sectors/index.js?v=202701011424';
+import * as home from './pages/home.js?v=202701011424';
+import * as data from './pages/data.js?v=202701011424';
+import * as content from './pages/content.js?v=202701011424';
+import * as kafi from './pages/kafi.js?v=202701011424';
+import * as macro from './pages/macro.js?v=202701011424';
+import * as commodities from './pages/commodities.js?v=202701011424';
+import * as chartPage from './pages/chart.js?v=202701011424';
+import * as screener from './pages/screener.js?v=202701011424';
+import { dropCharts } from './lib/charts.js?v=202701011424';
 
 const view = $('view');
 const page = (fn) => (p) => { dropCharts(); chartPage.dispose(); return fn(p); }; // dọn biểu đồ trang cũ trước khi vẽ trang mới

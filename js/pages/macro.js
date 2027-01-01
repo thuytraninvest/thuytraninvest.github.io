@@ -1,10 +1,21 @@
 // VĨ MÔ: số liệu vĩ mô Việt Nam lấy trực tiếp từ WiChart mỗi lần mở trang; danh sách chỉ số ở content/macro.json
-import { el, getJSON } from '../lib/dom.js?v=202701011411';
-import { dropCharts, brushZoom } from '../lib/charts.js?v=202701011411';
-import { xlDraw } from '../lib/xlchart.js?v=202701011411';
+import { el, getJSON } from '../lib/dom.js?v=202701011424';
+import { dropCharts, brushZoom } from '../lib/charts.js?v=202701011424';
+import { xlDraw } from '../lib/xlchart.js?v=202701011424';
 
 const API = 'https://api.wichart.vn/vietnambiz/vi-mo?name=';
 const cache = {};
+
+// B208 (Khoa 01/01/2027): nguồn lỗi/chặn → dùng số liệu gốc đã lưu trong repo (data/snapshot/FILE.json), ghi rõ "bản lưu ngày …"
+const SNAP = {};
+function rawOf(url, file, code) {
+  return fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((err) => {
+    SNAP[file] = SNAP[file] || getJSON(`data/snapshot/${file}.json`);
+    return SNAP[file].then((s) => { const it = s.items && s.items[code]; if (!it) throw err;
+      const d = new Date(s.savedAt), up = `bản lưu ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} (nguồn đang lỗi)`;
+      return { ...it.raw, timeUpdate: up, __snap: up }; });
+  });
+}
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => e.append(k)); return e; };
 const nfd = (d) => new Intl.NumberFormat('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
 const vn = (t) => new Date(t + 7 * 3600e3); // mốc thời gian của nguồn = 0h giờ Việt Nam
@@ -47,7 +58,7 @@ async function derive(it) {
 async function load(it) {
   if (it.derive && !cache[it.code]) cache[it.code] = derive(it);
   if (!cache[it.code]) {
-    cache[it.code] = fetch(API + it.code).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => {
+    cache[it.code] = rawOf(API + it.code, 'vi_mo', it.code).then((j) => {
       const series = ((j.chart || {}).series || []).map((s, i) => {
         const pct = s.unit === '%';
         // % của nguồn: phần lớn là số thập phân (0,1 = 10%); vài chỉ số (CPI, lãi suất, thất nghiệp) đã là % -> đổi về thập phân
