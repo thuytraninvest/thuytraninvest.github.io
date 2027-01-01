@@ -1,5 +1,5 @@
 {
- "note": "Top 10 công ty chứng khoán có thị phần giá trị giao dịch môi giới lớn nhất trên HOSE theo quý (%), theo công bố của HOSE. Ngoài top 10 thì không có số (để trống). Từ 2022 gồm cổ phiếu, chứng chỉ quỹ và chứng quyền; 2021 chỉ cổ phiếu và chứng chỉ quỹ.",
+ "note": "Top 10 công ty chứng khoán có thị phần giá trị giao dịch môi giới lớn nhất trên HOSE theo quý (%), theo công bố của HOSE (cổ phiếu, chứng chỉ quỹ và chứng quyền). Ngoài top 10 thì không có số (để trống).",
  "unit": "%",
  "names": {
   "VPS": "VPS",
@@ -14,10 +14,247 @@
   "VPBS": "VPBankS (VPX)",
   "VCBS": "VCBS",
   "FPTS": "FPTS (FTS)",
-  "VDSC": "Rồng Việt (VDS)"
+  "VDSC": "Rồng Việt (VDS)",
+  "BSI": "BSC (BSI)",
+  "MBKE": "Maybank (MBKE)"
  },
  "updated": "2027-01-01",
  "q": {
+  "Q1/2020": {
+   "top": [
+    [
+     "SSI",
+     12.32
+    ],
+    [
+     "HSC",
+     11.03
+    ],
+    [
+     "VCI",
+     9.7
+    ],
+    [
+     "VND",
+     6.95
+    ],
+    [
+     "MAS",
+     5.5
+    ],
+    [
+     "VPS",
+     5.25
+    ],
+    [
+     "MBS",
+     4.7
+    ],
+    [
+     "FPTS",
+     3.48
+    ],
+    [
+     "MBKE",
+     3.47
+    ],
+    [
+     "BSI",
+     3.47
+    ]
+   ],
+   "src": "bảng HOSE trên ĐTCK (9 mã) + cafef/24hmoney MBKE 3,47",
+   "check": "tổng = 65,87 khớp ĐTCK ✓",
+   "at": "2027-01-01"
+  },
+  "Q2/2020": {
+   "top": [
+    [
+     "SSI",
+     14.13
+    ],
+    [
+     "VCI",
+     8.84
+    ],
+    [
+     "HSC",
+     8.77
+    ],
+    [
+     "VND",
+     7.25
+    ],
+    [
+     "VPS",
+     5.87
+    ],
+    [
+     "MBS",
+     4.42
+    ],
+    [
+     "MAS",
+     4.33
+    ],
+    [
+     "FPTS",
+     4.01
+    ],
+    [
+     "BSI",
+     3.71
+    ],
+    [
+     "TCBS",
+     3.49
+    ]
+   ],
+   "src": "bảng HOSE trên ĐTCK (đủ 10)",
+   "check": "tổng = 64,82 khớp ĐTCK; vietnamfinance VCSC 8,84 HSC 8,77 VND 7,25 VPS 5,87 ✓",
+   "at": "2027-01-01"
+  },
+  "Q3/2020": {
+   "top": [
+    [
+     "SSI",
+     11.82
+    ],
+    [
+     "HSC",
+     8.43
+    ],
+    [
+     "VPS",
+     7.65
+    ],
+    [
+     "VND",
+     7.12
+    ],
+    [
+     "VCI",
+     6.65
+    ],
+    [
+     "MBS",
+     5.11
+    ],
+    [
+     "MAS",
+     4.49
+    ],
+    [
+     "KIS",
+     3.78
+    ],
+    [
+     "FPTS",
+     3.75
+    ],
+    [
+     "BSI",
+     3.58
+    ]
+   ],
+   "src": "ảnh HOSE (vietnamnews)",
+   "check": "ĐTCK VPS 7,65; vneconomy SSI 11,8; khớp chart cafef ✓",
+   "at": "2027-01-01"
+  },
+  "Q4/2020": {
+   "top": [
+    [
+     "SSI",
+     11.65
+    ],
+    [
+     "VPS",
+     10.84
+    ],
+    [
+     "HSC",
+     7.9
+    ],
+    [
+     "VND",
+     7.28
+    ],
+    [
+     "VCI",
+     6.94
+    ],
+    [
+     "MBS",
+     4.83
+    ],
+    [
+     "MAS",
+     4.8
+    ],
+    [
+     "KIS",
+     3.75
+    ],
+    [
+     "FPTS",
+     3.73
+    ],
+    [
+     "BSI",
+     3.36
+    ]
+   ],
+   "src": "ảnh HOSE (vietstock)",
+   "check": "tổng = 65,08 khớp vneconomy; cafef HSC 7,9 VND 7,28 VCI 6,94 MBS 4,83 ✓ (TBTCO ghi VCSC 7,69 VND 7,19 là sai)",
+   "at": "2027-01-01"
+  },
+  "Q1/2021": {
+   "top": [
+    [
+     "VPS",
+     13.24
+    ],
+    [
+     "SSI",
+     11.89
+    ],
+    [
+     "HSC",
+     8.23
+    ],
+    [
+     "VND",
+     7.46
+    ],
+    [
+     "VCI",
+     5.62
+    ],
+    [
+     "MAS",
+     4.41
+    ],
+    [
+     "MBS",
+     4.07
+    ],
+    [
+     "TCBS",
+     3.6
+    ],
+    [
+     "FPTS",
+     3.46
+    ],
+    [
+     "BSI",
+     3.25
+    ]
+   ],
+   "src": "ảnh bảng HOSE (cafef, \"cổ phiếu và chứng chỉ quỹ\")",
+   "check": "tổng = 65,23 khớp vnexpress; vneconomy HSC 8,23 VND 7,46 VCI 5,62 ✓",
+   "at": "2027-01-01"
+  },
   "Q2/2021": {
    "top": [
     [
@@ -63,6 +300,100 @@
    ],
    "src": "văn bản HOSE (PDF vietstock; bảng \"cổ phiếu và chứng chỉ quỹ\", chưa gồm CW)",
    "check": "src2: cần kiểm báo",
+   "at": "2027-01-01"
+  },
+  "Q3/2021": {
+   "top": [
+    [
+     "VPS",
+     16.5
+    ],
+    [
+     "SSI",
+     11.58
+    ],
+    [
+     "VND",
+     7.72
+    ],
+    [
+     "HSC",
+     6.79
+    ],
+    [
+     "VCI",
+     4.9
+    ],
+    [
+     "TCBS",
+     4.81
+    ],
+    [
+     "MBS",
+     4.45
+    ],
+    [
+     "MAS",
+     3.94
+    ],
+    [
+     "FPTS",
+     3.38
+    ],
+    [
+     "KIS",
+     2.98
+    ]
+   ],
+   "src": "ảnh HOSE (vietnambiz)",
+   "check": "tổng = 67,05 khớp (Q4 65,74 giảm 1,31đ); theleader TCBS 4,81, VIR MAS 3,94 ✓",
+   "at": "2027-01-01"
+  },
+  "Q4/2021": {
+   "top": [
+    [
+     "VPS",
+     17.12
+    ],
+    [
+     "SSI",
+     10.28
+    ],
+    [
+     "VND",
+     7.67
+    ],
+    [
+     "HSC",
+     5.66
+    ],
+    [
+     "TCBS",
+     5.28
+    ],
+    [
+     "MAS",
+     4.74
+    ],
+    [
+     "MBS",
+     4.43
+    ],
+    [
+     "VCI",
+     4.37
+    ],
+    [
+     "FPTS",
+     3.39
+    ],
+    [
+     "KIS",
+     2.8
+    ]
+   ],
+   "src": "ảnh HOSE (vietstock)",
+   "check": "viettimes 8 mã + tổng 65,74 ✓",
    "at": "2027-01-01"
   },
   "Q1/2022": {

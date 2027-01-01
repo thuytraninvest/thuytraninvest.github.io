@@ -1,12 +1,12 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202701011530';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202701011530';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011530';
-import { render as renderSecOverview, pbRoeDraw, pbHist } from './sec-overview.js?v=202701011530'; // B209: tab Tổng quan chứng khoán
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202701011530';
-import { navigate, setUrl, link } from '../router.js?v=202701011530';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202701011530';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202701011530';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202701011539';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202701011539';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011539';
+import { render as renderSecOverview, pbRoeDraw, pbHist } from './sec-overview.js?v=202701011539'; // B209: tab Tổng quan chứng khoán
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202701011539';
+import { navigate, setUrl, link } from '../router.js?v=202701011539';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202701011539';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202701011539';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};

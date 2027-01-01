@@ -7,8 +7,8 @@
 //   chấm: P/B hiện tại (cùng cách với So sánh: + tiền chào bán chưa vào VCSH), thoi: ROE 4 quý (trục phải); xếp theo ROE giảm dần
 // Chart 1 (B209): giao dịch bình quân mỗi phiên trên HOSE theo tháng — khớp lệnh + thỏa thuận (cột chồng) + tăng trưởng YoY (đường, trục phải)
 //   nguồn: VNDirect finfo vnmarket_prices (mã VNINDEX = toàn sàn HOSE): nmValue (khớp lệnh), ptValue (thỏa thuận), đồng
-import { el } from '../lib/dom.js?v=202701011530';
-import { C, draw, chartCard, legendItem, dropCharts, xCat } from '../lib/charts.js?v=202701011530';
+import { el } from '../lib/dom.js?v=202701011539';
+import { C, draw, chartCard, legendItem, dropCharts, xCat } from '../lib/charts.js?v=202701011539';
 
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => e.append(k)); return e; };
@@ -234,7 +234,7 @@ export function pbRoeDraw(wrap, id, rows, opts) {
     data: { labels: labs, datasets: [
       { type: 'bar', label: 'Vùng P/B 5 năm', data: rows.map((r) => (r.hs ? [r.hs.min, r.hs.max] : null)), backgroundColor: PB_COL.band, borderColor: PB_COL.edge, borderWidth: 1.5, borderSkipped: false, borderRadius: 2, maxBarThickness: 46, categoryPercentage: 0.7, barPercentage: 0.9, order: 3 },
       { type: 'line', label: 'P/B trung bình 5 năm', data: rows.map((r) => (r.hs ? r.hs.avg : null)), showLine: false, pointStyle: 'line', pointRadius: Math.max(6, Math.min(18, Math.round(380 / rows.length))), pointHoverRadius: Math.max(7, Math.min(20, Math.round(420 / rows.length))), pointBorderWidth: 3.5, borderColor: PB_COL.avg, backgroundColor: PB_COL.avg, order: 2 },
-      { type: 'line', label: 'P/B hiện tại', data: rows.map((r) => r.now), showLine: false, pointStyle: 'circle', pointRadius: 7, pointHoverRadius: 8, pointBorderWidth: 2, pointBorderColor: '#fff', backgroundColor: PB_COL.now, borderColor: PB_COL.now, order: 1 },
+      { type: 'line', label: 'P/B hiện tại', data: rows.map((r) => r.now), showLine: false, pointStyle: 'circle', pointRadius: rows.length > 20 ? 4.5 : 7, pointHoverRadius: rows.length > 20 ? 6 : 8, /* Khoa 01/01: ngân hàng 28 cột chấm nhỏ lại */ pointBorderWidth: 2, pointBorderColor: '#fff', backgroundColor: PB_COL.now, borderColor: PB_COL.now, order: 1 },
       { type: 'line', label: 'ROE 4 quý', data: rows.map((r) => pctv(r.roe)), yAxisID: 'y1', showLine: false, pointStyle: 'rectRot', pointRadius: 7, pointHoverRadius: 8, pointBorderWidth: 1.5, pointBorderColor: '#fff', backgroundColor: PB_COL.roe, borderColor: PB_COL.roe, order: 0 },
     ] },
     options: { interaction: { mode: 'index', intersect: false },
