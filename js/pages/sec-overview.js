@@ -7,8 +7,8 @@
 //   chấm: P/B hiện tại (cùng cách với So sánh: + tiền chào bán chưa vào VCSH), thoi: ROE 4 quý (trục phải); xếp theo ROE giảm dần
 // Chart 1 (B209): giao dịch bình quân mỗi phiên trên HOSE theo tháng — khớp lệnh + thỏa thuận (cột chồng) + tăng trưởng YoY (đường, trục phải)
 //   nguồn: VNDirect finfo vnmarket_prices (mã VNINDEX = toàn sàn HOSE): nmValue (khớp lệnh), ptValue (thỏa thuận), đồng
-import { el } from '../lib/dom.js?v=202701011523';
-import { C, draw, chartCard, legendItem, dropCharts, xCat } from '../lib/charts.js?v=202701011523';
+import { el } from '../lib/dom.js?v=202701011530';
+import { C, draw, chartCard, legendItem, dropCharts, xCat } from '../lib/charts.js?v=202701011530';
 
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => e.append(k)); return e; };
@@ -185,7 +185,7 @@ async function chart3(box) {
 }
 
 const PB_COL = { band: '#D3E8D9', edge: '#A8D1B4', avg: '#1B6438', now: '#4A79A0', roe: '#D9785A' };
-const pbHist = (codes) => cached('tti-sec-pb5y:' + codes.join(','), async () => {
+export const pbHist = (codes) => cached('tti-sec-pb5y:' + codes.join(','), async () => {
   const from = new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10);
   const r = await fetch(`${FF}ratios?q=code:${codes.join(',')}~ratioCode:PRICE_TO_BOOK~reportDate:gte:${from}&size=40000&fields=code,reportDate,value`);
   if (!r.ok) throw new Error(r.status);
@@ -214,20 +214,26 @@ async function chart4(box, X) {
     const short = hs && hs.first > new Date(Date.parse(H.from) + 60 * 864e5).toISOString().slice(0, 10); // lên sàn sau mốc 5 năm
     return { k, now, roe, hs, since: short ? `từ ${+hs.first.slice(5, 7)}/${hs.first.slice(0, 4)}` : '', sinceS: short ? `từ ${+hs.first.slice(5, 7)}/${hs.first.slice(2, 4)}` : '' };
   }).filter((r) => r.hs || r.now != null).sort((a, b) => (b.roe ?? -9) - (a.roe ?? -9));
+  pbRoeDraw(wrap, 'sec-c4', rows, { title: 'P/B 5 năm & ROE các công ty chứng khoán', eqQ: D.quarters[D.quarters.length - 1].replace(' ', '/') });
+}
+
+// B213: vẽ chart P/B 5 năm & ROE (dùng chung cho chứng khoán ở Tổng quan và ngân hàng ở So sánh)
+// rows: [{ k, now, roe, hs: { min, max, avg }, since, sinceS }] đã xếp sẵn; opts: { title, eqQ, roeName }
+export function pbRoeDraw(wrap, id, rows, opts) {
   const pctv = (v) => (v == null ? null : Math.abs(v) < 2 ? v * 100 : v); // ROE lưu dạng tỷ lệ
-  const labs = rows.map((r) => (r.since ? [r.k, r.sinceS] : r.k));
+  const labs = rows.map((r) => r.k); // Khoa 01/01: không ghi mốc 'từ mm/yy' dưới mã (vẫn có khi rê chuột và trong bảng)
   // ROE âm thì 2 trục cùng có vạch 0 ở một độ cao (trục P/B kéo xuống tương ứng, không ghi số âm)
   const rv = rows.map((r) => pctv(r.roe)).filter((v) => v != null), pv = rows.flatMap((r) => [r.now, r.hs && r.hs.max]).filter((v) => v != null);
   const y1Max = Math.ceil(Math.max(5, ...rv) / 5) * 5, y1Min = Math.min(0, Math.floor(Math.min(0, ...rv) / 5) * 5), yMax = Math.ceil(Math.max(1, ...pv));
   const yMin = y1Min < 0 ? yMax * y1Min / y1Max : 0;
-  chartCard(wrap, 'sec-c4', 'P/B 5 năm & ROE các công ty chứng khoán',
-    `thanh: P/B thấp nhất–cao nhất 5 năm · vạch: P/B trung bình 5 năm (nguồn VNDirect, từng phiên) · chấm: P/B hiện tại = vốn hóa / VCSH cổ đông mẹ ${D.quarters[D.quarters.length - 1].replace(' ', '/')} (+ tiền chào bán chưa vào VCSH) · thoi: ROE 4 quý gần nhất (trục phải) · xếp theo ROE`,
+  chartCard(wrap, id, opts.title,
+    `thanh: P/B thấp nhất–cao nhất 5 năm · vạch: P/B trung bình 5 năm (nguồn VNDirect, từng phiên) · chấm: P/B hiện tại = vốn hóa / VCSH cổ đông mẹ ${opts.eqQ} (+ tiền chào bán chưa vào VCSH) · thoi: ROE 4 quý gần nhất (trục phải) · xếp theo ROE`,
     legendItem(PB_COL.edge, 'Vùng P/B 5 năm', 'box') + legendItem(PB_COL.avg, 'P/B trung bình 5 năm') + legendItem(PB_COL.now, 'P/B hiện tại') + legendItem(PB_COL.roe, 'ROE 4 quý'), true);
-  draw('sec-c4', {
+  draw(id, {
     type: 'bar',
     data: { labels: labs, datasets: [
       { type: 'bar', label: 'Vùng P/B 5 năm', data: rows.map((r) => (r.hs ? [r.hs.min, r.hs.max] : null)), backgroundColor: PB_COL.band, borderColor: PB_COL.edge, borderWidth: 1.5, borderSkipped: false, borderRadius: 2, maxBarThickness: 46, categoryPercentage: 0.7, barPercentage: 0.9, order: 3 },
-      { type: 'line', label: 'P/B trung bình 5 năm', data: rows.map((r) => (r.hs ? r.hs.avg : null)), showLine: false, pointStyle: 'line', pointRadius: 18, pointHoverRadius: 20, pointBorderWidth: 3.5, borderColor: PB_COL.avg, backgroundColor: PB_COL.avg, order: 2 },
+      { type: 'line', label: 'P/B trung bình 5 năm', data: rows.map((r) => (r.hs ? r.hs.avg : null)), showLine: false, pointStyle: 'line', pointRadius: Math.max(6, Math.min(18, Math.round(380 / rows.length))), pointHoverRadius: Math.max(7, Math.min(20, Math.round(420 / rows.length))), pointBorderWidth: 3.5, borderColor: PB_COL.avg, backgroundColor: PB_COL.avg, order: 2 },
       { type: 'line', label: 'P/B hiện tại', data: rows.map((r) => r.now), showLine: false, pointStyle: 'circle', pointRadius: 7, pointHoverRadius: 8, pointBorderWidth: 2, pointBorderColor: '#fff', backgroundColor: PB_COL.now, borderColor: PB_COL.now, order: 1 },
       { type: 'line', label: 'ROE 4 quý', data: rows.map((r) => pctv(r.roe)), yAxisID: 'y1', showLine: false, pointStyle: 'rectRot', pointRadius: 7, pointHoverRadius: 8, pointBorderWidth: 1.5, pointBorderColor: '#fff', backgroundColor: PB_COL.roe, borderColor: PB_COL.roe, order: 0 },
     ] },
@@ -250,8 +256,7 @@ export async function render(sec, X) {
   sec.replaceChildren(h('div', { class: 'page-h' }, h('div', {}, h('h2', {}, 'Tổng quan thị trường & ngành chứng khoán'),
     h('p', {}, 'Thanh khoản thị trường, dòng vốn khối ngoại, thị phần môi giới và định giá các công ty chứng khoán.'))));
   const box = h('div', { class: 'sec-ov' }); sec.append(box);
-  await chart1(box);
-  await chart2(box);
-  await chart3(box);
-  await chart4(box, X);
+  // Khoa 01/01: P/B & ROE lên đầu; 4 chart tải song song, mỗi chart giữ chỗ của mình
+  const [b4, b1, b2, b3] = [0, 1, 2, 3].map(() => { const d = h('div', {}); box.append(d); return d; });
+  await Promise.all([chart4(b4, X), chart1(b1), chart2(b2), chart3(b3)]);
 }

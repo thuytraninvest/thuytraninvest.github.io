@@ -1,12 +1,12 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202701011523';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202701011523';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011523';
-import { render as renderSecOverview } from './sec-overview.js?v=202701011523'; // B209: tab Tổng quan chứng khoán
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202701011523';
-import { navigate, setUrl, link } from '../router.js?v=202701011523';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202701011523';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202701011523';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202701011530';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202701011530';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011530';
+import { render as renderSecOverview, pbRoeDraw, pbHist } from './sec-overview.js?v=202701011530'; // B209: tab Tổng quan chứng khoán
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202701011530';
+import { navigate, setUrl, link } from '../router.js?v=202701011530';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202701011530';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202701011530';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -1120,6 +1120,7 @@ function renderXepHang() {
     const pbOn = !yr && am.length && ((SC.key === 'securities' && c0.key === 'ROE (%)' && D.series.BVPS) || (SC.key === 'bank' && c0.key === 'Tỷ suất sinh lời trên VCSH' && D.series['VCSH thuộc về công ty mẹ'] && D.series['Số lượng cổ phiếu lưu hành'])); // B136: thêm ngân hàng (BVPS = VCSH công ty mẹ / số CP lưu hành) // B135 (Khoa 19/12): ROE kèm chấm P/B (giá hiện tại / BVPS quý gần nhất)
     const spec = { title: mm ? mm.title : pbOn ? 'ROE & P/B' : withAbbr(nm(c.title)), labels: cats, parts, allLabels: true,
       sub: am.length ? `cột: ${am.map((a) => a.key.replace(' (tỷ đồng)', '')).join(' + ')} (tỷ đồng, trục trái) · chấm: ${[c, ...mg].map((o) => short(nm(o.sub)).replace('ĐANG CHO VAY', 'đang cho vay')).join(', ')} (trục phải) · xếp theo ${mg.length ? short(nm(c.sub)) : 'chấm'}${pbOn ? ' · chấm xanh: P/B = vốn hóa hiện tại / (VCSH cổ đông mẹ ' + lastQ() + ' + tiền chào bán sau quý)' + ' (trục phải ngoài cùng, lần)' : ''}` : undefined };
+    if (pbOn && SC.key === 'bank') { bankPbRoe(grid, 'rk-' + i, cats, v); return; } // B213 (Khoa 01/01): ngân hàng dùng chart P/B 5 năm & ROE, bỏ cột VCSH và đường TB ngành
     xlDraw(grid, 'rk-' + i, spec);
     if (pbOn) (async () => {
       const lastV = (a) => { if (!a) return null; for (let j = a.length - 1; j >= 0; j--) if (a[j] != null) return a[j]; return null; };
@@ -1459,6 +1460,27 @@ async function pbInputs(k, qe) {
     try { if (PBIN[id]) localStorage.setItem(key, JSON.stringify({ v: PBIN[id], until: cut })); } catch (e) { /* bỏ qua */ }
   } catch (e) { PBIN[id] = null; }
   return PBIN[id];
+}
+// B213: chart P/B 5 năm & ROE cho ngân hàng — cùng kiểu chart Tổng quan chứng khoán; P/B hiện tại giữ cách tính cũ (B201c), ROE = số của chỉ số đang xếp hạng
+async function bankPbRoe(grid, id, cats, roeV) {
+  const wrap = el('div', { style: 'grid-column:1/-1' }); grid.appendChild(wrap);
+  wrap.appendChild(el('div', { class: 'card empty' }, 'Đang tải P/B 5 năm…'));
+  const S = D.series, eqk = 'VCSH thuộc về công ty mẹ';
+  const lastV = (a) => { if (!a) return null; for (let j = a.length - 1; j >= 0; j--) if (a[j] != null) return a[j]; return null; };
+  const qe = ((q) => { const m = /Q([1-4])[ /](\d{4})/.exec(q || ''); return m ? `${m[2]}-${['03-31', '06-30', '09-30', '12-31'][m[1] - 1]}` : null; })(D.quarters[D.quarters.length - 1]);
+  let H = null;
+  const [px, qa] = await Promise.all([Promise.all(cats.map((k) => closePx(k))), Promise.all(cats.map((k) => pbInputs(k, qe))),
+    pbHist(cats).then((x) => { H = x; }).catch(() => {})]);
+  const from1 = H ? new Date(Date.parse(H.from) + 60 * 864e5).toISOString().slice(0, 10) : '';
+  const rows = cats.map((k, j) => {
+    const e = lastV((S[eqk] || {})[k]), a = qa[j] || {}, n = a.n || lastV((S['Số lượng cổ phiếu lưu hành'] || {})[k]);
+    const now = px[j] && e > 0 && n > 0 ? px[j] * n / (e * 1e9 + (a.cash || 0)) : null, hs = H && H.S[k];
+    const sh = hs && hs.first > from1;
+    return { k, now, roe: roeV[j], hs, since: sh ? `từ ${+hs.first.slice(5, 7)}/${hs.first.slice(0, 4)}` : '', sinceS: sh ? `từ ${+hs.first.slice(5, 7)}/${hs.first.slice(2, 4)}` : '' };
+  }).sort((a, b) => (b.roe ?? -9) - (a.roe ?? -9));
+  wrap.replaceChildren();
+  if (!H) wrap.appendChild(el('div', { class: 'card empty' }, 'Chưa lấy được lịch sử P/B từ VNDirect — đang hiện P/B hiện tại và ROE.'));
+  pbRoeDraw(wrap, id, rows, { title: 'P/B 5 năm & ROE các ngân hàng', eqQ: qLabel(D.quarters[D.quarters.length - 1].replace(' ', ' ')) });
 }
 async function closePx(k) {
   if (PRICE_NOW[k] !== undefined) return PRICE_NOW[k];

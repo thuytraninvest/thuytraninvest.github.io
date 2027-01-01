@@ -1,6 +1,6 @@
 // B211: Mục "Thị phần môi giới HOSE" (trong Cập nhật BCTC) — mỗi quý HOSE công bố top 10 CTCK, nhập vào đây để chart
 // "Thị phần môi giới trên HOSE" (Số liệu → Chứng khoán → Tổng quan) cập nhật. Lưu ở data/macro/thi_phan_moi_gioi_hose.json
-import { $, el } from './lib/dom.js?v=202701011523';
+import { $, el } from './lib/dom.js?v=202701011530';
 
 const FILE = 'data/macro/thi_phan_moi_gioi_hose.json';
 let ctx, M = null, SHA = null, SAVED = '';
