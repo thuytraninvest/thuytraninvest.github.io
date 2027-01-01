@@ -1,8 +1,8 @@
 // B191 (Khoa 24/12): Bộ lọc cổ phiếu — chỉ trong các mã đang có trên web (Ngân hàng, Chứng khoán, Bất động sản, Sản xuất).
 // Số BCTC (tiền ròng, tăng trưởng 4 quý) lấy từ dữ liệu Vietcap trên web; P/E, P/B, ROE, cổ tức, vốn hóa lấy từ VNDirect;
 // YTD = giá đóng cửa gần nhất so với phiên cuối năm trước. Số VNDirect + giá lưu trong trình duyệt tới mốc 15h kế tiếp.
-import { el, getJSON } from '../lib/dom.js?v=202612292109';
-import { SECTORS } from '../sectors/index.js?v=202612292109';
+import { el, getJSON } from '../lib/dom.js?v=202701011411';
+import { SECTORS } from '../sectors/index.js?v=202701011411';
 
 const h = (tag, attrs, ...kids) => { const e = el(tag, attrs); kids.forEach((k) => { if (k != null) e.append(k); }); return e; };
 const FF = 'https://api-finfo.vndirect.com.vn/v4/';
@@ -132,7 +132,7 @@ export async function render(root) {
       case 'ytd': case 'g': case 'gr': return pct(r[k]);
       case 'pe': case 'pb': return x1(r[k]);
       case 'roe': return pct1(r.roe);
-      case 'dy': return r.dy == null ? '–' : pct1(r.dy) + (r.dy > 0.2 ? ' ⚠' : '');
+      case 'dy': return r.dy == null ? '–' : r.dy > 0.2 ? h('span', {}, pct1(r.dy) + ' ', h('span', { class: 'sc-warn', title: 'Trên 20%: thường là cổ tức đặc biệt một lần, khó lặp lại' }, '⚠')) : pct1(r.dy); // B207: ⚠ màu cam nổi bật
       case 'ncCap': return r.ncCap == null ? '–' : pct(r.ncCap).replace('+', '');
       case 'cash': case 'nc': return r[k] == null ? '–' : nf(0).format(r[k]);
       case 'cap': return r.cap == null ? '–' : nf(0).format(r.cap);

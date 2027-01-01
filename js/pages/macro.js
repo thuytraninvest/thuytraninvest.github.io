@@ -1,7 +1,7 @@
 // VĨ MÔ: số liệu vĩ mô Việt Nam lấy trực tiếp từ WiChart mỗi lần mở trang; danh sách chỉ số ở content/macro.json
-import { el, getJSON } from '../lib/dom.js?v=202612292109';
-import { dropCharts, brushZoom } from '../lib/charts.js?v=202612292109';
-import { xlDraw } from '../lib/xlchart.js?v=202612292109';
+import { el, getJSON } from '../lib/dom.js?v=202701011411';
+import { dropCharts, brushZoom } from '../lib/charts.js?v=202701011411';
+import { xlDraw } from '../lib/xlchart.js?v=202701011411';
 
 const API = 'https://api.wichart.vn/vietnambiz/vi-mo?name=';
 const cache = {};
