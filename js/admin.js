@@ -1,14 +1,15 @@
 // Trang quản trị TFin (bản GitHub Pages): bật/tắt biểu đồ, lưu thẳng config/display.json vào kho GitHub
-import { $, el } from './lib/dom.js?v=202701011458';
-import { withAbbr } from './lib/abbr.js?v=202701011458';
-import { initPosts, showList, isDirty } from './admin-posts.js?v=202701011458';
-import { initFormulas } from './admin-formulas.js?v=202701011458';
-import { initBctc, renderSaved } from './admin-bctc.js?v=202701011458';
-import { initMacro, renderMacro } from './admin-macro.js?v=202701011458';
-import { initProjects, renderProjects } from './admin-projects.js?v=202701011458'; // B177: dữ liệu dự án BĐS/KCN
-import { initAccess, renderAccess, accessDirty } from './admin-access.js?v=202701011458'; // B179: mã truy cập
-import { initKafi, loadKafi, kafiDirty } from './admin-kafi.js?v=202701011458';
-import { initOrder, renderOrder, orderDirty } from './admin-order.js?v=202701011458'; // B183: thứ tự Vĩ mô & Hàng hóa
+import { $, el } from './lib/dom.js?v=202701011515';
+import { withAbbr } from './lib/abbr.js?v=202701011515';
+import { initPosts, showList, isDirty } from './admin-posts.js?v=202701011515';
+import { initFormulas } from './admin-formulas.js?v=202701011515';
+import { initBctc, renderSaved } from './admin-bctc.js?v=202701011515';
+import { initMacro, renderMacro } from './admin-macro.js?v=202701011515';
+import { initShare, renderShare } from './admin-share.js?v=202701011515'; // B211: thị phần môi giới HOSE
+import { initProjects, renderProjects } from './admin-projects.js?v=202701011515'; // B177: dữ liệu dự án BĐS/KCN
+import { initAccess, renderAccess, accessDirty } from './admin-access.js?v=202701011515'; // B179: mã truy cập
+import { initKafi, loadKafi, kafiDirty } from './admin-kafi.js?v=202701011515';
+import { initOrder, renderOrder, orderDirty } from './admin-order.js?v=202701011515'; // B183: thứ tự Vĩ mô & Hàng hóa
 
 const SECTOR_LABEL = { 'ngan-hang': 'Ngân hàng', 'chung-khoan': 'Chứng khoán', 'bat-dong-san': 'Bất động sản', 'san-xuat': 'Sản xuất' };
 const FILE = 'config/display.json';
@@ -323,7 +324,7 @@ function showPane(p) {
   if (p === 'order' && GH) renderOrder();
   if (p === 'access' && GH) renderAccess();
   if (p === 'kafi') loadKafi().catch((e) => toast(e.message));
-  if (p === 'bctc' && GH) { renderSaved(); renderMacro(); renderProjects(); } // danh sách file đã lưu + tín dụng toàn hệ thống (cần đã kết nối GitHub)
+  if (p === 'bctc' && GH) { renderSaved(); renderMacro(); renderShare(); renderProjects(); } // danh sách file đã lưu + tín dụng toàn hệ thống (cần đã kết nối GitHub)
   if (p === 'display' || p === 'bctc' || p === 'fx' || p === 'kafi' || p === 'note' || p === 'access' || p === 'order') { $('pane-posts').classList.add('hidden'); $('pane-editor').classList.add('hidden'); }
   else showList(p);
 }
@@ -337,7 +338,7 @@ $('adm-tabs').addEventListener('click', (e) => {
 });
 initPosts({ api, toast });
 initBctc({ api, toast, commitFiles });
-initMacro({ api, toast });
+initMacro({ api, toast }); initShare({ api, toast });
 initProjects({ api, toast, commitFiles });
 initAccess({ api, toast });
 initOrder({ api, toast });

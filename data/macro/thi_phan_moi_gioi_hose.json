@@ -1,0 +1,962 @@
+{
+ "note": "Top 10 công ty chứng khoán có thị phần giá trị giao dịch môi giới lớn nhất trên HOSE theo quý (%), theo công bố của HOSE. Ngoài top 10 thì không có số (để trống). Từ 2022 gồm cổ phiếu, chứng chỉ quỹ và chứng quyền; 2021 chỉ cổ phiếu và chứng chỉ quỹ.",
+ "unit": "%",
+ "names": {
+  "VPS": "VPS",
+  "SSI": "SSI",
+  "TCBS": "TCBS (TCX)",
+  "VCI": "Vietcap (VCI)",
+  "HSC": "HSC (HCM)",
+  "MBS": "MBS",
+  "VND": "VNDirect (VND)",
+  "MAS": "Mirae Asset",
+  "KIS": "KIS Việt Nam",
+  "VPBS": "VPBankS (VPX)",
+  "VCBS": "VCBS",
+  "FPTS": "FPTS (FTS)",
+  "VDSC": "Rồng Việt (VDS)"
+ },
+ "updated": "2027-01-01",
+ "q": {
+  "Q2/2021": {
+   "top": [
+    [
+     "VPS",
+     16.4
+    ],
+    [
+     "SSI",
+     10.97
+    ],
+    [
+     "HSC",
+     7.05
+    ],
+    [
+     "VND",
+     6.92
+    ],
+    [
+     "VCI",
+     5.0
+    ],
+    [
+     "MAS",
+     4.56
+    ],
+    [
+     "TCBS",
+     4.03
+    ],
+    [
+     "MBS",
+     3.99
+    ],
+    [
+     "FPTS",
+     3.33
+    ],
+    [
+     "KIS",
+     2.79
+    ]
+   ],
+   "src": "văn bản HOSE (PDF vietstock; bảng \"cổ phiếu và chứng chỉ quỹ\", chưa gồm CW)",
+   "check": "src2: cần kiểm báo",
+   "at": "2027-01-01"
+  },
+  "Q1/2022": {
+   "top": [
+    [
+     "VPS",
+     17.94
+    ],
+    [
+     "SSI",
+     9.66
+    ],
+    [
+     "VND",
+     8.01
+    ],
+    [
+     "TCBS",
+     5.55
+    ],
+    [
+     "HSC",
+     5.24
+    ],
+    [
+     "MAS",
+     5.01
+    ],
+    [
+     "MBS",
+     4.52
+    ],
+    [
+     "VCI",
+     4.42
+    ],
+    [
+     "KIS",
+     3.27
+    ],
+    [
+     "FPTS",
+     3.24
+    ]
+   ],
+   "src": "văn bản HOSE (PDF vietstock)",
+   "check": "viettimes/vnbusiness VPS 17,94 SSI 9,66 VND 8,01 TCBS 5,55 HSC 5,24; vneconomy Q2 ghi MBS −0,08đ (4,52→4,44) khớp ✓",
+   "at": "2027-01-01"
+  },
+  "Q2/2022": {
+   "top": [
+    [
+     "VPS",
+     17.1
+    ],
+    [
+     "SSI",
+     10.02
+    ],
+    [
+     "VND",
+     7.96
+    ],
+    [
+     "HSC",
+     6.06
+    ],
+    [
+     "TCBS",
+     5.37
+    ],
+    [
+     "MAS",
+     5.1
+    ],
+    [
+     "VCI",
+     4.94
+    ],
+    [
+     "MBS",
+     4.44
+    ],
+    [
+     "KIS",
+     3.69
+    ],
+    [
+     "FPTS",
+     3.37
+    ]
+   ],
+   "src": "vneconomy (đủ 10 mã; số 6 tháng của bài khớp từng số với ảnh bảng HOSE)",
+   "check": "viettimes VPS 17,1 HSC 6,06 TCBS 5,37; TBTCO SSI 10,02 VND 7,96 ✓ (TBTCO ghi MBS 4,49 KIS 3,44 FPTS 3,29 là số 6 tháng)",
+   "at": "2027-01-01"
+  },
+  "Q3/2022": {
+   "top": [
+    [
+     "VPS",
+     18.71
+    ],
+    [
+     "SSI",
+     9.6
+    ],
+    [
+     "VND",
+     7.72
+    ],
+    [
+     "MAS",
+     5.85
+    ],
+    [
+     "HSC",
+     5.58
+    ],
+    [
+     "TCBS",
+     5.23
+    ],
+    [
+     "MBS",
+     4.73
+    ],
+    [
+     "VCI",
+     4.49
+    ],
+    [
+     "FPTS",
+     2.99
+    ],
+    [
+     "KIS",
+     2.74
+    ]
+   ],
+   "src": "KIS Research brief 1Q23 (nguồn HSX)",
+   "check": "thesaigontimes VPS 18,71; NQS chênh VPS-SSI 9,11 khớp ✓",
+   "at": "2027-01-01"
+  },
+  "Q4/2022": {
+   "top": [
+    [
+     "VPS",
+     14.81
+    ],
+    [
+     "SSI",
+     9.96
+    ],
+    [
+     "VND",
+     7.51
+    ],
+    [
+     "MAS",
+     6.31
+    ],
+    [
+     "HSC",
+     6.19
+    ],
+    [
+     "VCI",
+     5.14
+    ],
+    [
+     "MBS",
+     4.88
+    ],
+    [
+     "TCBS",
+     3.73
+    ],
+    [
+     "KIS",
+     3.48
+    ],
+    [
+     "VDSC",
+     3.24
+    ]
+   ],
+   "src": "văn bản HOSE (PDF vietstock, CP+CCQ+CW)",
+   "check": "thesaigontimes VPS 14,81 VND 7,51 ✓",
+   "at": "2027-01-01"
+  },
+  "Q1/2023": {
+   "top": [
+    [
+     "VPS",
+     15.67
+    ],
+    [
+     "SSI",
+     11.53
+    ],
+    [
+     "VND",
+     6.8
+    ],
+    [
+     "HSC",
+     6.32
+    ],
+    [
+     "MAS",
+     5.9
+    ],
+    [
+     "VCI",
+     5.13
+    ],
+    [
+     "MBS",
+     4.64
+    ],
+    [
+     "TCBS",
+     4.35
+    ],
+    [
+     "KIS",
+     3.39
+    ],
+    [
+     "VCBS",
+     3.03
+    ]
+   ],
+   "src": "KIS Research brief 1Q23 (nguồn HSX)",
+   "check": "vneconomy VPS 15,67 SSI 11,53 VND 6,8 HSC 6,32 MAS 5,9; tổng = 66,76 khớp HOSE ✓",
+   "at": "2027-01-01"
+  },
+  "Q2/2023": {
+   "top": [
+    [
+     "VPS",
+     19.01
+    ],
+    [
+     "SSI",
+     10.22
+    ],
+    [
+     "VND",
+     7.27
+    ],
+    [
+     "TCBS",
+     5.47
+    ],
+    [
+     "MAS",
+     5.16
+    ],
+    [
+     "HSC",
+     4.98
+    ],
+    [
+     "MBS",
+     4.85
+    ],
+    [
+     "VCI",
+     4.62
+    ],
+    [
+     "KIS",
+     3.27
+    ],
+    [
+     "FPTS",
+     3.23
+    ]
+   ],
+   "src": "văn bản HOSE (PDF vietstock)",
+   "check": "vneconomy đủ 7 mã dưới + tổng 68,08 ✓",
+   "at": "2027-01-01"
+  },
+  "Q3/2023": {
+   "top": [
+    [
+     "VPS",
+     19.92
+    ],
+    [
+     "SSI",
+     10.59
+    ],
+    [
+     "VND",
+     7.21
+    ],
+    [
+     "TCBS",
+     6.8
+    ],
+    [
+     "MBS",
+     5.09
+    ],
+    [
+     "HSC",
+     5.06
+    ],
+    [
+     "MAS",
+     4.71
+    ],
+    [
+     "VCI",
+     4.0
+    ],
+    [
+     "KIS",
+     3.34
+    ],
+    [
+     "VCBS",
+     3.04
+    ]
+   ],
+   "src": "ảnh HOSE (cafef)",
+   "check": "tổng = 69,76 khớp baodauthau/cafef ✓",
+   "at": "2027-01-01"
+  },
+  "Q4/2023": {
+   "top": [
+    [
+     "VPS",
+     19.92
+    ],
+    [
+     "SSI",
+     9.78
+    ],
+    [
+     "TCBS",
+     7.55
+    ],
+    [
+     "VND",
+     6.64
+    ],
+    [
+     "HSC",
+     5.35
+    ],
+    [
+     "MBS",
+     5.21
+    ],
+    [
+     "MAS",
+     4.94
+    ],
+    [
+     "VCI",
+     4.6
+    ],
+    [
+     "FPTS",
+     3.01
+    ],
+    [
+     "KIS",
+     2.84
+    ]
+   ],
+   "src": "văn bản HOSE (PDF vietstock)",
+   "check": "tổng = 69,84 khớp fireant; bizhub HSC 5,35 MBS 5,21 MAS 4,94 VCI 4,6 FPTS 3,01 KIS 2,84 ✓",
+   "at": "2027-01-01"
+  },
+  "Q1/2024": {
+   "top": [
+    [
+     "VPS",
+     20.29
+    ],
+    [
+     "SSI",
+     9.32
+    ],
+    [
+     "TCBS",
+     6.56
+    ],
+    [
+     "VND",
+     6.01
+    ],
+    [
+     "HSC",
+     5.92
+    ],
+    [
+     "VCI",
+     5.57
+    ],
+    [
+     "MBS",
+     4.98
+    ],
+    [
+     "MAS",
+     4.64
+    ],
+    [
+     "VCBS",
+     3.02
+    ],
+    [
+     "FPTS",
+     2.82
+    ]
+   ],
+   "src": "thitruongtaichinhtiente (đủ 10 mã, trừ HSC/VCI) + vneconomy HSC 5,92, NQS VCI 5,57",
+   "check": "tổng = 69,13 khớp HOSE ✓",
+   "at": "2027-01-01"
+  },
+  "Q2/2024": {
+   "top": [
+    [
+     "VPS",
+     18.16
+    ],
+    [
+     "SSI",
+     9.31
+    ],
+    [
+     "TCBS",
+     7.45
+    ],
+    [
+     "VND",
+     6.46
+    ],
+    [
+     "HSC",
+     6.41
+    ],
+    [
+     "VCI",
+     5.32
+    ],
+    [
+     "MBS",
+     4.76
+    ],
+    [
+     "MAS",
+     4.4
+    ],
+    [
+     "VCBS",
+     2.97
+    ],
+    [
+     "KIS",
+     2.87
+    ]
+   ],
+   "src": "văn bản HOSE (PDF trên vietstock)",
+   "check": "tổng = 68,11 khớp TBTCO; tuoitre VPS 18,16 SSI 9,31 TCBS 7,45 ✓",
+   "at": "2027-01-01"
+  },
+  "Q3/2024": {
+   "top": [
+    [
+     "VPS",
+     17.63
+    ],
+    [
+     "SSI",
+     8.84
+    ],
+    [
+     "TCBS",
+     7.09
+    ],
+    [
+     "VCI",
+     6.78
+    ],
+    [
+     "HSC",
+     6.65
+    ],
+    [
+     "VND",
+     5.7
+    ],
+    [
+     "MBS",
+     4.69
+    ],
+    [
+     "MAS",
+     4.5
+    ],
+    [
+     "FPTS",
+     2.97
+    ],
+    [
+     "KIS",
+     2.96
+    ]
+   ],
+   "src": "ảnh HOSE (baodautu)",
+   "check": "tổng = 67,81 khớp TBTCO ✓",
+   "at": "2027-01-01"
+  },
+  "Q4/2024": {
+   "top": [
+    [
+     "VPS",
+     16.45
+    ],
+    [
+     "SSI",
+     9.19
+    ],
+    [
+     "TCBS",
+     7.7
+    ],
+    [
+     "VCI",
+     7.03
+    ],
+    [
+     "HSC",
+     6.75
+    ],
+    [
+     "MBS",
+     5.16
+    ],
+    [
+     "VND",
+     5.08
+    ],
+    [
+     "MAS",
+     4.67
+    ],
+    [
+     "KIS",
+     3.17
+    ],
+    [
+     "FPTS",
+     2.84
+    ]
+   ],
+   "src": "ảnh HOSE (diendandoanhnghiep)",
+   "check": "nhadautu VPS 16,45 SSI 9,19 TCBS 7,7 KIS 3,17; vneconomy VND 5,08 FPTS 2,84 ✓ (tổng 68,04; laodong ghi 66,2 — chưa rõ)",
+   "at": "2027-01-01"
+  },
+  "Q1/2025": {
+   "top": [
+    [
+     "VPS",
+     16.94
+    ],
+    [
+     "SSI",
+     9.93
+    ],
+    [
+     "TCBS",
+     7.49
+    ],
+    [
+     "VCI",
+     6.77
+    ],
+    [
+     "HSC",
+     6.59
+    ],
+    [
+     "VND",
+     5.26
+    ],
+    [
+     "MBS",
+     5.19
+    ],
+    [
+     "MAS",
+     4.08
+    ],
+    [
+     "KIS",
+     3.2
+    ],
+    [
+     "FPTS",
+     2.92
+    ]
+   ],
+   "src": "ảnh HOSE (nguoiquansat/ĐTCK)",
+   "check": "tổng = 68,37 khớp thitruongtaichinhtiente ✓ (bài NQS ghi TCBS 7,7 VCI 7,03 là sai)",
+   "at": "2027-01-01"
+  },
+  "Q2/2025": {
+   "top": [
+    [
+     "VPS",
+     15.37
+    ],
+    [
+     "SSI",
+     10.85
+    ],
+    [
+     "TCBS",
+     7.45
+    ],
+    [
+     "VCI",
+     6.84
+    ],
+    [
+     "HSC",
+     6.69
+    ],
+    [
+     "VND",
+     6.36
+    ],
+    [
+     "MBS",
+     5.39
+    ],
+    [
+     "MAS",
+     3.5
+    ],
+    [
+     "KIS",
+     3.13
+    ],
+    [
+     "VCBS",
+     2.91
+    ]
+   ],
+   "src": "ảnh HOSE (nguoiquansat)",
+   "check": "tổng = 68,49 khớp dnse/baodautu; dnse VPS 15,37 SSI 10,85 TCBS 7,45 VCI 6,84 HSC 6,69 ✓ (mekongasean ghi KIS 3,3 là sai)",
+   "at": "2027-01-01"
+  },
+  "Q3/2025": {
+   "top": [
+    [
+     "VPS",
+     17.05
+    ],
+    [
+     "SSI",
+     11.82
+    ],
+    [
+     "TCBS",
+     7.75
+    ],
+    [
+     "VCI",
+     6.43
+    ],
+    [
+     "HSC",
+     6.25
+    ],
+    [
+     "MBS",
+     5.61
+    ],
+    [
+     "VND",
+     5.42
+    ],
+    [
+     "MAS",
+     2.97
+    ],
+    [
+     "VCBS",
+     2.88
+    ],
+    [
+     "KIS",
+     2.87
+    ]
+   ],
+   "src": "ảnh HOSE (diendandoanhnghiep)",
+   "check": "tổng top10 = 69,05 khớp HOSE; dnse VPS 17,05 SSI 11,82 TCBS 7,75 MBS 5,61 VND 5,42 ✓",
+   "at": "2027-01-01"
+  },
+  "Q4/2025": {
+   "top": [
+    [
+     "VPS",
+     14.28
+    ],
+    [
+     "SSI",
+     12.5
+    ],
+    [
+     "TCBS",
+     9.0
+    ],
+    [
+     "HSC",
+     6.74
+    ],
+    [
+     "VCI",
+     6.39
+    ],
+    [
+     "MBS",
+     5.11
+    ],
+    [
+     "VND",
+     4.62
+    ],
+    [
+     "KIS",
+     3.46
+    ],
+    [
+     "VPBS",
+     3.21
+    ],
+    [
+     "MAS",
+     2.82
+    ]
+   ],
+   "src": "ảnh HOSE (dnse)",
+   "check": "mekongasean/TBTCO VPS 14,28 SSI 12,5 TCBS 9 VPBS 3,21; dnse VND 4,62 ✓",
+   "at": "2027-01-01"
+  },
+  "Q1/2026": {
+   "top": [
+    [
+     "VPS",
+     15.32
+    ],
+    [
+     "SSI",
+     11.14
+    ],
+    [
+     "TCBS",
+     8.85
+    ],
+    [
+     "VCI",
+     7.35
+    ],
+    [
+     "HSC",
+     7.3
+    ],
+    [
+     "MBS",
+     5.29
+    ],
+    [
+     "VND",
+     4.78
+    ],
+    [
+     "KIS",
+     3.21
+    ],
+    [
+     "VPBS",
+     2.94
+    ],
+    [
+     "VCBS",
+     2.87
+    ]
+   ],
+   "src": "ảnh HOSE (baodautu)",
+   "check": "vneconomy VPS 15,32 SSI 11,14 TCBS 8,85; theleader VCI 7,35 VCBS 2,87 ✓",
+   "at": "2027-01-01"
+  },
+  "Q2/2026": {
+   "top": [
+    [
+     "VPS",
+     12.61
+    ],
+    [
+     "SSI",
+     11.17
+    ],
+    [
+     "TCBS",
+     9.36
+    ],
+    [
+     "VCI",
+     7.0
+    ],
+    [
+     "HSC",
+     6.8
+    ],
+    [
+     "MBS",
+     4.79
+    ],
+    [
+     "VND",
+     3.96
+    ],
+    [
+     "VPBS",
+     3.57
+    ],
+    [
+     "KIS",
+     2.99
+    ],
+    [
+     "MAS",
+     2.94
+    ]
+   ],
+   "src": "ảnh HOSE (viettimes)",
+   "check": "stockbiz/theleader: VPS 12,61 SSI 11,17 TCBS 9,36 VCI 7 MAS 2,94 ✓",
+   "at": "2027-01-01"
+  },
+  "Q3/2026": {
+   "top": [
+    [
+     "VPS",
+     11.54
+    ],
+    [
+     "SSI",
+     11.09
+    ],
+    [
+     "TCBS",
+     10.03
+    ],
+    [
+     "VCI",
+     7.8
+    ],
+    [
+     "HSC",
+     6.1
+    ],
+    [
+     "MBS",
+     4.84
+    ],
+    [
+     "VND",
+     3.9
+    ],
+    [
+     "KIS",
+     3.72
+    ],
+    [
+     "MAS",
+     3.03
+    ],
+    [
+     "VPBS",
+     2.81
+    ]
+   ],
+   "src": "ảnh HOSE (nguoiquansat)",
+   "check": "TBTCO/vietnamfinance: VPS 11,54 SSI 11,09 TCBS 10,03 VCI 7,80 ✓",
+   "at": "2027-01-01"
+  }
+ }
+}
