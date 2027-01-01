@@ -1,12 +1,13 @@
 // Cấu hình ngành Chứng khoán
-import { el, tableCard } from '../lib/dom.js?v=202701011424';
-import { fmt, nf0, nf2, qLabel } from '../lib/format.js?v=202701011424';
-import { C, draw, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011424';
+import { el, tableCard } from '../lib/dom.js?v=202701011433';
+import { fmt, nf0, nf2, qLabel } from '../lib/format.js?v=202701011433';
+import { C, draw, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011433';
 
 export default {
   slug: 'chung-khoan', key: 'securities', label: 'Chứng khoán', title: 'Toàn cảnh ngành Chứng khoán', ent: 'công ty chứng khoán',
   refLabel: 'TB ngành', excelTB: false, noTB: true, // bỏ trung bình ngành (danh sách CTCK không đại diện toàn ngành)
-  tabs: [['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']], // bỏ tab Ngành (16/12 Khoa: 18 CTCK không đại diện ngành, không cộng gộp)
+  tabs: [['tong-quan', 'Tổng quan'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']], // B209: thêm tab Tổng quan (thị trường & ngành)
+  // // bỏ tab Ngành (16/12 Khoa: 18 CTCK không đại diện ngành, không cộng gộp)
   cmpAll: true, xl: 'securities_charts', note: 'ROE, ROA quy năm theo 4 quý gần nhất (LNST 4 quý / bình quân 4 mốc cuối quý); biên lợi nhuận tính theo từng quý.',
   def: 'SSI', cmp: ['SSI', 'VCK', 'KAI'], cmpMetric: 'Margin spread (%)', rank: 'ROE (%)', lowerBetter: ['Funding cost (%)'],
   combos: [{ bar: 'Dư nợ margin', line: 'Tỷ lệ margin ĐANG CHO VAY (%)', title: 'Dư nợ margin', lineLabel: 'Tăng trưởng YoY', yoy: true }], // B108 (Khoa 18/12): đường = tăng trưởng dư nợ margin YoY (tỷ lệ margin đang cho vay đã có chart riêng)
