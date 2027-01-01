@@ -1,12 +1,12 @@
 // Mục SỐ LIỆU: /so-lieu/<ngành>/<tong-quan|chi-tiet|so-sanh>
-import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202701011515';
-import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202701011515';
-import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011515';
-import { render as renderSecOverview } from './sec-overview.js?v=202701011515'; // B209: tab Tổng quan chứng khoán
-import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202701011515';
-import { navigate, setUrl, link } from '../router.js?v=202701011515';
-import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202701011515';
-import { withAbbr, RENAME } from '../lib/abbr.js?v=202701011515';
+import { $, el, segControl, kpiCard, getJSON } from '../lib/dom.js?v=202701011523';
+import { fmt, withUnit, qLabel, pctChg, chgHtml } from '../lib/format.js?v=202701011523';
+import { C, draw, dropCharts, chartCard, barDs, lineDs, axisOpts, xCat, yCat, tipLabel, seriesTable, legendItem } from '../lib/charts.js?v=202701011523';
+import { render as renderSecOverview } from './sec-overview.js?v=202701011523'; // B209: tab Tổng quan chứng khoán
+import { SECTORS, sectorBySlug } from '../sectors/index.js?v=202701011523';
+import { navigate, setUrl, link } from '../router.js?v=202701011523';
+import { xlDraw, trimLabels, PAL } from '../lib/xlchart.js?v=202701011523';
+import { withAbbr, RENAME } from '../lib/abbr.js?v=202701011523';
 
 export const TABS = [['tong-quan', 'Ngành'], ['chi-tiet', 'Chi tiết'], ['so-sanh', 'So sánh']];
 const cache = {}, ST = {};
@@ -385,7 +385,7 @@ export async function render(root, { slug, tab, query }) {
   document.getElementById('foot-note').textContent = `Dữ liệu cập nhật đến ${qLabel(D.asOf)}. ${sc.note}`;
   document.title = `${sc.label} · ${tabs.find((t) => t[0] === tab)[1]} — Thủy Trần Invest`;
   dropCharts();
-  if (sc.key === 'securities' && secT === 'tong-quan') { renderSecOverview($('p-tong-quan')); return; } // B209
+  if (sc.key === 'securities' && secT === 'tong-quan') { renderSecOverview($('p-tong-quan'), { D, closePx, pbInputs }); return; } // B212: truyền D (ROE 4 quý), giá & đầu vào P/B // B209
   ({ 'tong-quan': renderOverview, nganh: renderNganh, 'co-cau': renderCoCau, 'chi-tiet': renderDetail, bctc: renderBCTC, 'so-sanh': renderCompare })[secT]();
 }
 
